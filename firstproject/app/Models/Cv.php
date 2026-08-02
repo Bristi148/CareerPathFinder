@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Cv extends Model
+{
+    protected $table = 'cvs';
+
+    // raw_text stores the final generated CV content (as HTML)
+    protected $fillable = ['user_id', 'file_url', 'raw_text'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+}
