@@ -81,14 +81,14 @@
         <p class="text-sm font-semibold text-indigo-700">AI CV Builder</p>
         <p class="text-xs text-indigo-500 mt-1">Build & download &rarr;</p>
     </a>
-    <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-5 text-center">
-        <p class="text-sm font-semibold text-slate-400">Opportunities</p>
-        <p class="text-xs text-slate-400 mt-1">Coming soon</p>
-    </div>
-    <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-5 text-center">
-        <p class="text-sm font-semibold text-slate-400">Search</p>
-        <p class="text-xs text-slate-400 mt-1">Coming soon</p>
-    </div>
+    <a href="{{ route('profile-analyzer-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
+        <p class="text-sm font-semibold text-indigo-700">AI Profile Analyzer</p>
+        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
+    </a>
+    <a href="{{ route('roadmap-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
+        <p class="text-sm font-semibold text-indigo-700">Career Roadmap</p>
+        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
+    </a>
 </div>
 
 @endsection

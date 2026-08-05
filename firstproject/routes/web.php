@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CvBuilderController;
+use App\Http\Controllers\ProfileAnalyzerController_Bristi;
+use App\Http\Controllers\RoadmapController_Bristi;
 
 // Root: send logged-in users to their dashboard, everyone else to login
 Route::get('/', function () {
@@ -36,4 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/cv-builder/restart', [CvBuilderController::class, 'restart'])->name('cv-builder.restart');
     Route::get('/cv-builder/preview', [CvBuilderController::class, 'preview'])->name('cv-builder.preview');
     Route::get('/cv-builder/download', [CvBuilderController::class, 'download'])->name('cv-builder.download');
+    Route::get('/profile-analyzer', [ProfileAnalyzerController_Bristi::class, 'show'])->name('profile-analyzer-bristi.show');
+
+    Route::get('/roadmap', [RoadmapController_Bristi::class, 'show'])->name('roadmap-bristi.show');
+    Route::post('/roadmap/add-step', [RoadmapController_Bristi::class, 'addStep'])->name('roadmap-bristi.addStep');
 });
