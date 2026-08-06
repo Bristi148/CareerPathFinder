@@ -26,6 +26,32 @@
                    placeholder="e.g. Become a Machine Learning Engineer at a research lab"
                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
         </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Academic Level</label>
+                <input type="text" name="academic_level" value="{{ $profile->academic_level }}"
+                       placeholder="e.g. Undergraduate, Master's, PhD"
+                       class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Field of Study</label>
+                <input type="text" name="field_of_study" value="{{ $profile->field_of_study }}"
+                       placeholder="e.g. Computer Science, Economics"
+                       class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Nationality</label>
+                <input type="text" name="nationality" value="{{ $profile->nationality }}"
+                       placeholder="e.g. Bangladeshi"
+                       class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Career Interests</label>
+                <input type="text" name="career_interests" value="{{ $profile->career_interests }}"
+                       placeholder="e.g. AI, research, product design"
+                       class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            </div>
+        </div>
         <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">Language Proficiency</label>
             <input type="text" name="language_proficiency" value="{{ $profile->language_proficiency }}"

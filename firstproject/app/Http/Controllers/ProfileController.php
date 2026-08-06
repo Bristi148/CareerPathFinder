@@ -26,6 +26,10 @@ class ProfileController extends Controller
         $profile->update([
             'career_goal' => $request->career_goal,
             'language_proficiency' => $request->language_proficiency,
+            'academic_level' => $request->academic_level,
+            'field_of_study' => $request->field_of_study,
+            'nationality' => $request->nationality,
+            'career_interests' => $request->career_interests,
         ]);
 
         $this->recalculateCompletion($profile);

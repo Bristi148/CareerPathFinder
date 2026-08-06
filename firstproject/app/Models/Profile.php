@@ -6,7 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Profile extends Model
 {
-    protected $fillable = ['user_id', 'career_goal', 'language_proficiency', 'completion_percent'];
+    protected $fillable = [
+        'user_id',
+        'career_goal',
+        'language_proficiency',
+        'academic_level',
+        'field_of_study',
+        'nationality',
+        'career_interests',
+        'completion_percent',
+    ];
 
     public function user()
     {

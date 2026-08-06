@@ -81,10 +81,10 @@
         <p class="text-sm font-semibold text-indigo-700">AI CV Builder</p>
         <p class="text-xs text-indigo-500 mt-1">Build & download &rarr;</p>
     </a>
-    <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-5 text-center">
-        <p class="text-sm font-semibold text-slate-400">Opportunities</p>
-        <p class="text-xs text-slate-400 mt-1">Coming soon</p>
-    </div>
+    <a href="{{ route('opportunities.index') }}" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-center hover:bg-slate-100 transition">
+        <p class="text-sm font-semibold text-slate-700">Opportunity Library</p>
+        <p class="text-xs text-slate-500 mt-1">Browse scholarships & jobs</p>
+    </a>
     <div class="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-5 text-center">
         <p class="text-sm font-semibold text-slate-400">Search</p>
         <p class="text-xs text-slate-400 mt-1">Coming soon</p>

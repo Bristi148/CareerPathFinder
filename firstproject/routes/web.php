@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CvBuilderController;
+use App\Http\Controllers\OpportunityController;
 
 // Root: send logged-in users to their dashboard, everyone else to login
 Route::get('/', function () {
@@ -36,4 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/cv-builder/restart', [CvBuilderController::class, 'restart'])->name('cv-builder.restart');
     Route::get('/cv-builder/preview', [CvBuilderController::class, 'preview'])->name('cv-builder.preview');
     Route::get('/cv-builder/download', [CvBuilderController::class, 'download'])->name('cv-builder.download');
+
+    // Opportunity Aggregation
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
 });
