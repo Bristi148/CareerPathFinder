@@ -33,4 +33,34 @@ class User extends Authenticatable
     {
         return $this->hasOne(Profile::class);
     }
+
+    public function applications()
+    {
+        return $this->hasMany(Application::class);
+    }
+
+    public function successStories()
+    {
+        return $this->hasMany(SuccessStory::class);
+    }
+
+    public function collections()
+    {
+        return $this->hasMany(Collection::class);
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function analyticsReports()
+    {
+        return $this->hasMany(AnalyticsReport::class, 'admin_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
 }

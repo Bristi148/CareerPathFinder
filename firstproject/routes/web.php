@@ -7,6 +7,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CvBuilderController;
 use App\Http\Controllers\ProfileAnalyzerController_Bristi;
 use App\Http\Controllers\RoadmapController_Bristi;
+use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\AdminOpportunityController;
+use App\Http\Controllers\AdminAnalyticsController;
 
 // Root: send logged-in users to their dashboard, everyone else to login
 Route::get('/', function () {
@@ -42,4 +46,22 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/roadmap', [RoadmapController_Bristi::class, 'show'])->name('roadmap-bristi.show');
     Route::post('/roadmap/add-step', [RoadmapController_Bristi::class, 'addStep'])->name('roadmap-bristi.addStep');
+
+    // Opportunities (Features 16 & 17)
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->name('opportunities.show');
+    Route::post('/opportunities/{id}/outcome', [OpportunityController::class, 'submitOutcome'])->name('opportunities.submitOutcome');
+    Route::post('/opportunities/{id}/success-story', [OpportunityController::class, 'submitSuccessStory'])->name('opportunities.submitSuccessStory');
+
+    // Notifications (Feature 18)
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.markAllAsRead');
+    Route::post('/notifications/clear-all', [NotificationController::class, 'clearAll'])->name('notifications.clearAll');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.markAsRead');
+
+    // Admin panel (Features 19 & 20)
+    Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::resource('opportunities', AdminOpportunityController::class);
+        Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
+    });
 });

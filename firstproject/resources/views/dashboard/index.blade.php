@@ -76,18 +76,22 @@
     </div>
 </div>
 
-<div class="grid grid-cols-3 gap-4">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
     <a href="{{ route('cv-builder.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
         <p class="text-sm font-semibold text-indigo-700">AI CV Builder</p>
         <p class="text-xs text-indigo-500 mt-1">Build & download &rarr;</p>
     </a>
     <a href="{{ route('profile-analyzer-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
         <p class="text-sm font-semibold text-indigo-700">AI Profile Analyzer</p>
-        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
+        <p class="text-xs text-indigo-500 mt-1">Check eligibility &rarr;</p>
     </a>
     <a href="{{ route('roadmap-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
         <p class="text-sm font-semibold text-indigo-700">Career Roadmap</p>
-        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
+        <p class="text-xs text-indigo-500 mt-1">View target timeline &rarr;</p>
+    </a>
+    <a href="{{ route('opportunities.index') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
+        <p class="text-sm font-semibold text-indigo-700">Opportunities</p>
+        <p class="text-xs text-indigo-500 mt-1">Explore & Track &rarr;</p>
     </a>
 </div>
 

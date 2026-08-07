@@ -18,7 +18,26 @@
             </a>
             <div class="flex items-center gap-6 text-sm font-medium text-slate-600">
                 <a href="{{ route('dashboard') }}" class="hover:text-indigo-600 transition">Dashboard</a>
+                <a href="{{ route('opportunities.index') }}" class="hover:text-indigo-600 transition">Opportunities</a>
                 <a href="{{ route('cv-builder.show') }}" class="hover:text-indigo-600 transition">CV Builder</a>
+
+                @php
+                    $unreadNotificationsCount = auth()->check() ? \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count() : 0;
+                @endphp
+                <a href="{{ route('notifications.index') }}" class="hover:text-indigo-600 transition flex items-center gap-1.5">
+                    Notifications
+                    @if($unreadNotificationsCount > 0)
+                        <span class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            {{ $unreadNotificationsCount }}
+                        </span>
+                    @endif
+                </a>
+
+                @if(auth()->check() && auth()->user()->isAdmin())
+                    <span class="w-px h-5 bg-slate-200"></span>
+                    <a href="{{ route('admin.opportunities.index') }}" class="text-indigo-600 hover:underline font-semibold transition">Manage Listings</a>
+                    <a href="{{ route('admin.analytics') }}" class="text-indigo-600 hover:underline font-semibold transition">Analytics</a>
+                @endif
 
                 <span class="w-px h-5 bg-slate-200"></span>
 
