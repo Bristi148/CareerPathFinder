@@ -1,33 +1,28 @@
 @extends('layout')
-@section('content')
 
-<div class="max-w-3xl mx-auto">
-    <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Your CV</h1>
-        <div class="flex gap-3">
-            <form method="POST" action="{{ route('cv-builder.restart') }}">
-                @csrf
-                <button type="submit" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg transition">
-                    Rebuild
-                </button>
-            </form>
-            <a href="{{ route('cv-builder.download') }}"
-               class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-                Download PDF
+@section('content')
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Header & Action Controls -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">ATS CV Preview</h1>
+            <p class="text-xs text-slate-500 mt-0.5">High-efficiency, ATS-optimized layout formatted for employer screenings.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('cv-builder.show') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 transition-colors">
+                ✏️ Edit Content
+            </a>
+            <a href="{{ route('cv-builder.download') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md transition-colors flex items-center gap-2">
+                <span>⬇️</span> Download PDF
             </a>
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 cv-content">
+    <!-- Live CV Rendering Container -->
+    <div class="bg-white rounded-2xl border border-slate-300 p-8 shadow-md">
         {!! $cv->raw_text !!}
     </div>
+
 </div>
-
-<style>
-    .cv-content h2 { color: #4338ca; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1.5rem; margin-bottom: 0.5rem; }
-    .cv-content h2:first-child { margin-top: 0; }
-    .cv-content p, .cv-content li { color: #334155; font-size: 0.9rem; line-height: 1.6; }
-    .cv-content ul { margin-left: 1.25rem; list-style: disc; }
-</style>
-
 @endsection

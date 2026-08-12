@@ -3,85 +3,120 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cv;
+use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class CvBuilderController extends Controller
 {
-    // Expanded to match what makes a CV ATS-friendly: a synthesized summary,
-    // categorized skills, bulleted projects, coursework, research interests.
-    private array $questions = [
-        'links'          => "Let's build an ATS-friendly CV. Any links to show under your name — GitHub, LinkedIn, portfolio? (comma-separated, or 'none')",
-        'education'      => "Tell me about your education — institution, degree, CGPA/GPA if you'd like it included, and your year.",
-        'skills'         => "List your skills — programming languages, frameworks, tools, anything relevant. Separate with commas.",
-        'projects'       => "Tell me about your projects. For each one, give the name, the tools used, and what you built — put each project on its own line if you have more than one.",
-        'experience'     => "Tell me about your work experience — company, role, what you did. (Type 'none' if not applicable.)",
-        'coursework'     => "Any relevant coursework worth listing? (Type 'none' if not applicable.)",
-        'research'       => "Any research interests or focus areas? (Type 'none' if not applicable.)",
-        'certifications' => "Any certifications or training programs? Put each on its own line if you have more than one. (Type 'none' if not applicable.)",
-        'career_goal'    => "Last question — what's your career goal or the type of role you're aiming for? I'll use this to write your summary.",
-    ];
-
+    /**
+     * Display the main Convenient CV Builder & Parser interface.
+     */
     public function show()
     {
-        $state = session('cv_builder', ['answers' => [], 'step' => 0]);
-        $keys = array_keys($this->questions);
+        $userId = Auth::id();
+        $user = Auth::user();
 
-        // Only trust "all answered" if a CV was actually saved. If not
-        // (e.g. an earlier error interrupted generation), reset instead
-        // of looping between show/preview forever.
-        if ($state['step'] >= count($keys)) {
-            $cv = Cv::where('user_id', Auth::id())->first();
-            if ($cv && $cv->raw_text) {
-                return redirect()->route('cv-builder.preview');
-            }
-            session()->forget('cv_builder');
-            $state = ['answers' => [], 'step' => 0];
-        }
+        // Retrieve existing logged-in profile data to auto-fill
+        $profile = Profile::with(['educations', 'skills', 'workExperiences'])
+            ->where('user_id', $userId)
+            ->first();
 
-        $currentKey = $keys[$state['step']];
-        $history = [];
-        foreach ($state['answers'] as $key => $answer) {
-            $history[] = ['question' => $this->questions[$key], 'answer' => $answer];
-        }
+        // Build pre-populated smart defaults from user profile
+        $defaults = [
+            'full_name' => $user ? $user->name : '',
+            'email' => $user ? $user->email : '',
+            'links' => 'https://linkedin.com, https://github.com',
+            'summary' => $profile && $profile->career_goal ? "Passionate {$profile->career_goal} focused on building impactful solutions and driving innovation." : '',
+            'skills' => $profile && $profile->skills ? $profile->skills->pluck('name')->implode(', ') : '',
+            'education' => $profile && $profile->educations ? $profile->educations->map(fn($e) => "{$e->degree} at {$e->institution} (GPA: " . ($e->gpa ? number_format($e->gpa, 2) : 'N/A') . ")")->implode("\n") : '',
+            'experience' => $profile && $profile->workExperiences ? $profile->workExperiences->map(fn($w) => "{$w->role} at {$w->company}")->implode("\n") : '',
+            'projects' => '',
+            'certifications' => '',
+        ];
 
-        return view('cv-builder.chat', [
-            'question' => $this->questions[$currentKey],
-            'history' => $history,
-            'progress' => $state['step'],
-            'total' => count($keys),
+        return view('cv-builder.index', compact('defaults', 'profile'));
+    }
+
+    /**
+     * Parse raw pasted resume text and extract structured fields into form.
+     */
+    public function parseText(Request $request)
+    {
+        $request->validate([
+            'raw_cv_text' => 'required|string|min:10',
         ]);
-    }
 
-    public function answer(Request $request)
-    {
-        $request->validate(['answer' => 'required|string']);
+        $rawText = $request->input('raw_cv_text');
 
-        $state = session('cv_builder', ['answers' => [], 'step' => 0]);
-        $keys = array_keys($this->questions);
-        $currentKey = $keys[$state['step']];
+        // Extract Links / URLs
+        preg_match_all('/https?:\/\/[^\s,]+/i', $rawText, $urlMatches);
+        $extractedLinks = implode(', ', array_unique($urlMatches[0] ?? []));
 
-        $state['answers'][$currentKey] = $request->answer;
-        $state['step']++;
-        session(['cv_builder' => $state]);
+        // Extract Emails
+        preg_match('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i', $rawText, $emailMatch);
+        $extractedEmail = $emailMatch[0] ?? Auth::user()->email;
 
-        if ($state['step'] >= count($keys)) {
-            $this->generate($state['answers']);
-            session()->forget('cv_builder');
-            return redirect()->route('cv-builder.preview');
+        // Split text lines for keyword extraction
+        $lines = array_filter(array_map('trim', explode("\n", $rawText)));
+
+        $skillsFound = [];
+        $commonSkillKeywords = ['python', 'java', 'javascript', 'php', 'laravel', 'react', 'node.js', 'sql', 'mysql', 'html', 'css', 'tailwind', 'git', 'c++', 'aws', 'docker'];
+        foreach ($commonSkillKeywords as $kw) {
+            if (stripos($rawText, $kw) !== false) {
+                $skillsFound[] = ucfirst($kw);
+            }
         }
 
-        return redirect()->route('cv-builder.show');
+        $parsedData = [
+            'full_name' => Auth::user()->name,
+            'email' => $extractedEmail,
+            'links' => $extractedLinks ?: 'https://linkedin.com',
+            'summary' => substr($rawText, 0, 250) . '...',
+            'skills' => implode(', ', array_unique($skillsFound)),
+            'education' => $this->extractSectionText($lines, ['education', 'university', 'bachelor', 'degree', 'gpa']),
+            'experience' => $this->extractSectionText($lines, ['experience', 'work', 'intern', 'company', 'role']),
+            'projects' => $this->extractSectionText($lines, ['project', 'developed', 'built', 'created']),
+            'certifications' => $this->extractSectionText($lines, ['certif', 'course', 'training', 'certificate']),
+        ];
+
+        return redirect()->route('cv-builder.show')->with('parsedData', $parsedData)->with('success', 'CV text parsed successfully!');
     }
 
-    public function restart()
+    /**
+     * Store formatted CV into database and generate preview.
+     */
+    public function store(Request $request)
     {
-        session()->forget('cv_builder');
-        return redirect()->route('cv-builder.show');
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'links' => 'nullable|string',
+            'summary' => 'required|string',
+            'skills' => 'required|string',
+            'education' => 'required|string',
+            'experience' => 'nullable|string',
+            'projects' => 'nullable|string',
+            'certifications' => 'nullable|string',
+        ]);
+
+        $html = $this->buildAtsHtml($validated);
+
+        Cv::updateOrCreate(
+            ['user_id' => Auth::id()],
+            [
+                'file_url' => 'generated_ats_cv',
+                'raw_text' => $html,
+            ]
+        );
+
+        return redirect()->route('cv-builder.preview')->with('success', 'ATS CV generated successfully!');
     }
 
+    /**
+     * Display CV Preview.
+     */
     public function preview()
     {
         $cv = Cv::where('user_id', Auth::id())->first();
@@ -93,143 +128,124 @@ class CvBuilderController extends Controller
         return view('cv-builder.preview', compact('cv'));
     }
 
+    /**
+     * Download CV as PDF.
+     */
     public function download()
     {
         $cv = Cv::where('user_id', Auth::id())->firstOrFail();
-        $pdf = Pdf::loadView('cv-builder.pdf', compact('cv'));
-        return $pdf->download('my-cv.pdf');
+
+        $pdf = Pdf::loadView('cv-builder.pdf', compact('cv'))->setPaper('a4', 'portrait');
+
+        return $pdf->download('ATS-Professional-CV.pdf');
     }
 
-    private function generate(array $answers): void
+    /**
+     * Restart / Clear CV builder state.
+     */
+    public function restart()
     {
-        $html = $this->generateWithOpenAi($answers) ?? $this->generateFallback($answers);
-
-        Cv::updateOrCreate(
-            ['user_id' => Auth::id()],
-            ['file_url' => 'ai-generated', 'raw_text' => $html]
-        );
+        session()->forget('cv_builder');
+        return redirect()->route('cv-builder.show');
     }
 
-    private function generateWithOpenAi(array $answers): ?string
+    /**
+     * Helper to assemble clean, ATS-compliant HTML structure.
+     */
+    private function buildAtsHtml(array $data): string
     {
-        $apiKey = env('OPENAI_API_KEY');
-        if (!$apiKey) {
-            return null;
+        $html = '<div class="ats-cv-wrapper" style="font-family: Arial, sans-serif; color: #1e293b; line-height: 1.5; padding: 20px;">';
+
+        // Header Section
+        $html .= '<div style="text-align: center; border-b: 2px solid #334155; padding-bottom: 12px; margin-bottom: 16px;">';
+        $html .= '<h1 style="font-size: 24px; text-transform: uppercase; margin: 0; color: #0f172a;">' . e($data['full_name']) . '</h1>';
+        $html .= '<p style="font-size: 13px; color: #475569; margin: 4px 0 0 0;">';
+        $html .= e($data['email']);
+        if (!empty($data['links'])) {
+            $html .= ' | ' . e($data['links']);
+        }
+        $html .= '</p>';
+        $html .= '</div>';
+
+        // Professional Summary
+        if (!empty($data['summary'])) {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Professional Summary</h2>';
+            $html .= '<p style="font-size: 13px; margin: 0; color: #334155;">' . e($data['summary']) . '</p>';
+            $html .= '</div>';
         }
 
-        $prompt = "You are an expert ATS (Applicant Tracking System) resume writer. Using the "
-            . "candidate's raw answers below, write a polished, ATS-friendly CV as clean HTML.\n\n"
-            . "Rules:\n"
-            . "- Use only these tags: <h2>, <p>, <ul>, <li>. No tables, no styling, no images.\n"
-            . "- Write a 2-3 sentence professional SUMMARY paragraph synthesizing their education, "
-            . "  skills, and career goal — do not just repeat the career goal verbatim.\n"
-            . "- Group TECHNICAL SKILLS into logical categories (e.g. Programming, Frameworks, "
-            . "  Database, Tools) as a bullet list, each bullet like 'Category: item, item, item'.\n"
-            . "- List PROJECTS and CERTIFICATIONS as bullet points, one per line, each starting "
-            . "  with a strong action verb where possible.\n"
-            . "- Section order: Summary, Education, Projects, Technical Skills, Relevant "
-            . "  Coursework, Research Interests, Certifications & Training, Work Experience.\n"
-            . "- Skip any section entirely if its answer is 'none', empty, or not applicable — "
-            . "  do not print an empty heading.\n"
-            . "- Do not invent facts that aren't in the answers. Do not include <html>, <head>, "
-            . "  or <body> tags — just the section content, starting from a contact-links line "
-            . "  as a single <p> if links were given, then the sections.\n\n"
-            . "Links: {$answers['links']}\n"
-            . "Education: {$answers['education']}\n"
-            . "Skills: {$answers['skills']}\n"
-            . "Projects: {$answers['projects']}\n"
-            . "Work Experience: {$answers['experience']}\n"
-            . "Coursework: {$answers['coursework']}\n"
-            . "Research Interests: {$answers['research']}\n"
-            . "Certifications: {$answers['certifications']}\n"
-            . "Career Goal: {$answers['career_goal']}\n";
+        // Education Section
+        if (!empty($data['education'])) {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Education</h2>';
+            $html .= $this->formatListOrParagraph($data['education']);
+            $html .= '</div>';
+        }
 
-        try {
-            $response = Http::withToken($apiKey)
-                ->timeout(30)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => 'gpt-4o-mini',
-                    'messages' => [
-                        ['role' => 'user', 'content' => $prompt],
-                    ],
-                ]);
+        // Technical Skills Section
+        if (!empty($data['skills'])) {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Technical & Core Skills</h2>';
+            $skillsList = array_map('trim', explode(',', $data['skills']));
+            $html .= '<p style="font-size: 13px; margin: 0; color: #334155;"><strong>Key Skills:</strong> ' . e(implode(', ', $skillsList)) . '</p>';
+            $html .= '</div>';
+        }
 
-            if ($response->successful()) {
-                return $response->json('choices.0.message.content');
+        // Work Experience
+        if (!empty($data['experience']) && strtolower(trim($data['experience'])) !== 'none') {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Work Experience</h2>';
+            $html .= $this->formatListOrParagraph($data['experience']);
+            $html .= '</div>';
+        }
+
+        // Projects
+        if (!empty($data['projects']) && strtolower(trim($data['projects'])) !== 'none') {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Key Projects</h2>';
+            $html .= $this->formatListOrParagraph($data['projects']);
+            $html .= '</div>';
+        }
+
+        // Certifications
+        if (!empty($data['certifications']) && strtolower(trim($data['certifications'])) !== 'none') {
+            $html .= '<div style="margin-bottom: 16px;">';
+            $html .= '<h2 style="font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px; color: #1e293b;">Certifications & Achievements</h2>';
+            $html .= $this->formatListOrParagraph($data['certifications']);
+            $html .= '</div>';
+        }
+
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    private function formatListOrParagraph(string $text): string
+    {
+        $lines = array_filter(array_map('trim', explode("\n", $text)));
+        if (count($lines) > 1) {
+            $out = '<ul style="margin: 4px 0 0 18px; padding: 0; font-size: 13px; color: #334155;">';
+            foreach ($lines as $line) {
+                $out .= '<li style="margin-bottom: 4px;">' . e($line) . '</li>';
             }
-        } catch (\Exception $e) {
-            // Falls through to the non-AI fallback below
+            $out .= '</ul>';
+            return $out;
         }
-
-        return null;
+        return '<p style="font-size: 13px; margin: 0; color: #334155;">' . e($text) . '</p>';
     }
 
-    // Non-AI fallback: assembles the raw answers into clean, ATS-friendly
-    // HTML with bullet points. No AI-written summary or skill grouping
-    // (that needs real judgment), but still a complete, working CV.
-    private function generateFallback(array $answers): string
+    private function extractSectionText(array $lines, array $keywords): string
     {
-        $html = '';
-
-        if ($this->hasContent($answers['links'])) {
-            $html .= "<p>" . e($answers['links']) . "</p>";
+        $matched = [];
+        foreach ($lines as $line) {
+            foreach ($keywords as $kw) {
+                if (stripos($line, $kw) !== false) {
+                    $matched[] = $line;
+                    break;
+                }
+            }
         }
-
-        $html .= "<h2>Summary</h2><p>" . e($answers['career_goal']) . "</p>";
-        $html .= "<h2>Education</h2><p>" . e($answers['education']) . "</p>";
-
-        if ($this->hasContent($answers['projects'])) {
-            $html .= "<h2>Projects</h2>" . $this->toBullets($answers['projects']);
-        }
-
-        $html .= "<h2>Technical Skills</h2>" . $this->toBullets($answers['skills'], ',');
-
-        if ($this->hasContent($answers['coursework'])) {
-            $html .= "<h2>Relevant Coursework</h2><p>" . e($answers['coursework']) . "</p>";
-        }
-
-        if ($this->hasContent($answers['research'])) {
-            $html .= "<h2>Research Interests</h2><p>" . e($answers['research']) . "</p>";
-        }
-
-        if ($this->hasContent($answers['certifications'])) {
-            $html .= "<h2>Certifications &amp; Training</h2>" . $this->toBullets($answers['certifications']);
-        }
-
-        if ($this->hasContent($answers['experience'])) {
-            $html .= "<h2>Work Experience</h2><p>" . e($answers['experience']) . "</p>";
-        }
-
-        return $html;
-    }
-
-    // Treats "none"/"n/a"/blank answers as empty, so those sections get skipped
-    private function hasContent(string $text): bool
-    {
-        $normalized = strtolower(trim($text));
-        return !in_array($normalized, ['', 'none', 'n/a', 'na']);
-    }
-
-    // Splits a text blob into a bullet list, preferring newlines, then
-    // falling back to the given delimiter (e.g. commas for a skills list)
-    private function toBullets(string $text, string $delimiter = "\n"): string
-    {
-        $parts = str_contains($text, "\n")
-            ? explode("\n", $text)
-            : explode($delimiter, $text);
-
-        $items = array_filter(array_map('trim', $parts));
-
-        if (empty($items)) {
-            return '<p>' . e($text) . '</p>';
-        }
-
-        $html = '<ul>';
-        foreach ($items as $item) {
-            $html .= '<li>' . e($item) . '</li>';
-        }
-        $html .= '</ul>';
-
-        return $html;
+        return !empty($matched) ? implode("\n", array_slice($matched, 0, 4)) : '';
     }
 }

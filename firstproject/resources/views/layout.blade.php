@@ -18,7 +18,6 @@
             </a>
             <div class="flex items-center gap-6 text-sm font-medium text-slate-600">
                 <a href="{{ route('dashboard') }}" class="hover:text-indigo-600 transition">Dashboard</a>
-                <a href="{{ route('cv-builder.show') }}" class="hover:text-indigo-600 transition">CV Builder</a>
 
                 <span class="w-px h-5 bg-slate-200"></span>
 

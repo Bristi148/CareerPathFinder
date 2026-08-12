@@ -1,94 +1,250 @@
 @extends('layout')
+
 @section('content')
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
 
-<div class="bg-gradient-to-r from-indigo-600 to-indigo-500 rounded-2xl p-8 text-white mb-8 shadow-sm">
-    <div class="flex items-start justify-between">
-        <div>
-            <p class="text-indigo-100 text-sm font-medium mb-1">Welcome back, {{ auth()->user()->name }}</p>
-            <h1 class="text-2xl font-bold">Your Dashboard</h1>
-        </div>
-        <a href="{{ route('profile.edit') }}"
-           class="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-            Edit Profile
-        </a>
-    </div>
-
-    <div class="flex items-center gap-4 mt-6">
-        <div class="flex-1 h-3 bg-white/25 rounded-full overflow-hidden">
-            <div class="h-full bg-white rounded-full transition-all" style="width: {{ $profile->completion_percent }}%"></div>
-        </div>
-        <span class="text-sm font-semibold whitespace-nowrap">{{ $profile->completion_percent }}% complete</span>
-    </div>
-</div>
-
-{{-- Future plan --}}
-<div class="bg-white rounded-2xl border border-slate-200 p-6 mb-6 shadow-sm">
-    <h2 class="text-lg font-semibold text-slate-800 mb-4">Your Future Plan</h2>
-    @if($profile->career_goal)
-        <p class="text-slate-700">{{ $profile->career_goal }}</p>
-    @else
-        <p class="text-sm text-slate-400 italic">Not set yet — <a href="{{ route('profile.edit') }}" class="text-indigo-600 hover:underline">add your career goal</a>.</p>
-    @endif
-    @if($profile->language_proficiency)
-        <p class="text-sm text-slate-500 mt-2">{{ $profile->language_proficiency }}</p>
-    @endif
-</div>
-
-<div class="grid grid-cols-2 gap-6 mb-6">
-    {{-- Education --}}
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-lg font-semibold text-slate-800 mb-4">Education</h2>
-        @forelse($profile->educations as $edu)
-            <div class="mb-3 pb-3 border-b border-slate-100 last:border-0 last:mb-0 last:pb-0">
-                <p class="font-medium text-slate-800 text-sm">{{ $edu->institution }}</p>
-                <p class="text-xs text-slate-500">{{ $edu->degree ?: 'No degree specified' }}</p>
+    <!-- Welcome Hero Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 text-white shadow-lg space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <p class="text-indigo-300 text-xs font-bold uppercase tracking-widest mb-1">Student Career Portal</p>
+                <h1 class="text-3xl font-extrabold tracking-tight">Welcome back, {{ auth()->user()->name }} 👋</h1>
+                <p class="text-slate-300 text-xs mt-1">Here is your real-time academic and career readiness overview.</p>
             </div>
-        @empty
-            <p class="text-sm text-slate-400 italic">None added yet.</p>
-        @endforelse
-    </div>
+            <a href="{{ route('profile.edit') }}"
+               class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-5 py-2.5 rounded-xl border border-white/20 transition-all backdrop-blur-sm shadow-sm">
+                <span>✏️</span> Edit Profile Information
+            </a>
+        </div>
 
-    {{-- Work Experience --}}
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-lg font-semibold text-slate-800 mb-4">Work Experience</h2>
-        @forelse($profile->workExperiences as $we)
-            <div class="mb-3 pb-3 border-b border-slate-100 last:border-0 last:mb-0 last:pb-0">
-                <p class="font-medium text-slate-800 text-sm">{{ $we->role ?: 'Role not specified' }}</p>
-                <p class="text-xs text-slate-500">{{ $we->company }}</p>
+        <!-- Profile Completion Progress Bar -->
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-slate-200">Profile Completion Index</span>
+                <span class="text-indigo-300 font-mono text-sm">{{ $profile->completion_percent }}%</span>
             </div>
-        @empty
-            <p class="text-sm text-slate-400 italic">None added yet.</p>
-        @endforelse
+            <div class="w-full bg-white/20 rounded-full h-3 overflow-hidden">
+                <div class="h-3 bg-gradient-to-r from-indigo-400 to-emerald-400 rounded-full transition-all duration-700" style="width: {{ $profile->completion_percent }}%"></div>
+            </div>
+        </div>
     </div>
-</div>
 
-{{-- Skills --}}
-<div class="bg-white rounded-2xl border border-slate-200 p-6 mb-6 shadow-sm">
-    <h2 class="text-lg font-semibold text-slate-800 mb-4">Skills</h2>
-    <div class="flex flex-wrap gap-2">
-        @forelse($profile->skills as $skill)
-            <span class="text-sm bg-indigo-50 text-indigo-700 font-medium px-3 py-1.5 rounded-full">
-                {{ $skill->name }} <span class="text-indigo-400">&middot; {{ $skill->level }}</span>
-            </span>
-        @empty
-            <p class="text-sm text-slate-400 italic">None added yet.</p>
-        @endforelse
+    <!-- Quick Metrics Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+
+        <!-- Max GPA Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Highest Cumulative GPA</p>
+                <h3 class="text-3xl font-black text-slate-900 mt-1">
+                    {{ number_format($profile->educations ? $profile->educations->max('gpa') : 0, 2) }}
+                </h3>
+                <p class="text-xs text-slate-400 mt-1">{{ $profile->educations ? $profile->educations->count() : 0 }} Education entry(ies)</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xl">
+                🎓
+            </div>
+        </div>
+
+        <!-- Total Skills Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Skills Logged</p>
+                <h3 class="text-3xl font-black text-slate-900 mt-1">
+                    {{ $profile->skills ? $profile->skills->count() : 0 }}
+                </h3>
+                <p class="text-xs text-slate-400 mt-1">Technical & core competencies</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-xl">
+                ⚡
+            </div>
+        </div>
+
+        <!-- Work Experience Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Work / Internships</p>
+                <h3 class="text-3xl font-black text-slate-900 mt-1">
+                    {{ $profile->workExperiences ? $profile->workExperiences->count() : 0 }}
+                </h3>
+                <p class="text-xs text-slate-400 mt-1">Industry experiences logged</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl">
+                💼
+            </div>
+        </div>
+
     </div>
-</div>
 
-<div class="grid grid-cols-3 gap-4">
-    <a href="{{ route('cv-builder.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
-        <p class="text-sm font-semibold text-indigo-700">AI CV Builder</p>
-        <p class="text-xs text-indigo-500 mt-1">Build & download &rarr;</p>
-    </a>
-    <a href="{{ route('profile-analyzer-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
-        <p class="text-sm font-semibold text-indigo-700">AI Profile Analyzer</p>
-        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
-    </a>
-    <a href="{{ route('roadmap-bristi.show') }}" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5 text-center hover:bg-indigo-100 transition">
-        <p class="text-sm font-semibold text-indigo-700">Career Roadmap</p>
-        <p class="text-xs text-indigo-500 mt-1">In progress &rarr;</p>
-    </a>
-</div>
+    <!-- Future Plan & Target Goal Banner -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>🎯</span> Target Career Goal & Languages
+            </h2>
+            <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Update Goal &rarr;</a>
+        </div>
+        @if($profile->career_goal)
+            <div class="p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl space-y-1">
+                <p class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Career Objective</p>
+                <p class="text-base font-semibold text-slate-900">{{ $profile->career_goal }}</p>
+                @if($profile->language_proficiency)
+                    <p class="text-xs text-slate-500 mt-1">🌐 Languages: <span class="font-medium text-slate-700">{{ $profile->language_proficiency }}</span></p>
+                @endif
+            </div>
+        @else
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center justify-between">
+                <span>Your career goal is not set yet. Adding a goal enables customized AI roadmap generation!</span>
+                <a href="{{ route('profile.edit') }}" class="font-bold underline text-amber-900">Set Goal Now</a>
+            </div>
+        @endif
+    </div>
 
+    <!-- Education & Work Experience Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- Education Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>🎓</span> Education Overview
+                </h2>
+                <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Entry</a>
+            </div>
+
+            <div class="space-y-3">
+                @forelse($profile->educations as $edu)
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                        <div class="space-y-0.5">
+                            <h4 class="font-bold text-slate-900 text-sm">{{ $edu->institution }}</h4>
+                            <p class="text-xs text-slate-600">{{ $edu->degree ?: 'No degree specified' }}</p>
+                        </div>
+                        @if($edu->gpa)
+                            <span class="text-xs font-extrabold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
+                                GPA {{ number_format($edu->gpa, 2) }}
+                            </span>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400 italic py-4 text-center">No education added yet. <a href="{{ route('profile.edit') }}" class="text-indigo-600 underline">Add education</a></p>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Work Experience Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>💼</span> Work & Internship History
+                </h2>
+                <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Entry</a>
+            </div>
+
+            <div class="space-y-3">
+                @forelse($profile->workExperiences as $we)
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <h4 class="font-bold text-slate-900 text-sm">{{ $we->role ?: 'Role Not Specified' }}</h4>
+                        <p class="text-xs text-slate-600 font-medium">{{ $we->company }}</p>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400 italic py-4 text-center">No work experience logged yet. <a href="{{ route('profile.edit') }}" class="text-indigo-600 underline">Add experience</a></p>
+                @endforelse
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Skills Matrix -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>⚡</span> Technical Skills Matrix
+            </h2>
+            <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">+ Manage Skills</a>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            @forelse($profile->skills as $skill)
+                <span class="text-xs bg-indigo-50 text-indigo-900 font-semibold px-3 py-1.5 rounded-full border border-indigo-100 flex items-center gap-1.5">
+                    {{ $skill->name }}
+                    <span class="text-[10px] bg-white text-indigo-600 px-1.5 py-0.5 rounded-full font-mono border border-indigo-100">
+                        {{ $skill->level ?: 'Intermediate' }}
+                    </span>
+                </span>
+            @empty
+                <p class="text-xs text-slate-400 italic py-2">No skills added yet.</p>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- AI Feature Launchers Section -->
+    <div class="space-y-4">
+        <h2 class="text-xl font-extrabold text-slate-900">Career Pathfinder AI Features</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <!-- AI CV Builder -->
+            <a href="{{ route('cv-builder.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl text-lg font-bold">📄</span>
+                    <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Ready</span>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI CV Builder & Parser</h3>
+                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Auto-fill CV or parse text into ATS format.</p>
+                </div>
+                <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    <span>Launch</span> &rarr;
+                </div>
+            </a>
+
+            <!-- AI Profile Analyzer -->
+            <a href="{{ route('profile-analyzer-bristi.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="p-2.5 bg-blue-50 text-blue-600 rounded-xl text-lg font-bold">📊</span>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI Profile Analyzer</h3>
+                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Step-by-step criteria & job matcher.</p>
+                </div>
+                <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    <span>Analyze</span> &rarr;
+                </div>
+            </a>
+
+            <!-- Career Roadmap Generator -->
+            <a href="{{ route('roadmap-bristi.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="p-2.5 bg-purple-50 text-purple-600 rounded-xl text-lg font-bold">🗺️</span>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Career Roadmap Generator</h3>
+                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">6-phase milestone journey & timeline.</p>
+                </div>
+                <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    <span>View Roadmap</span> &rarr;
+                </div>
+            </a>
+
+            <!-- AI Interviewer Chatbot -->
+            <a href="{{ route('interview-bristi.index') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="p-2.5 bg-rose-50 text-rose-600 rounded-xl text-lg font-bold">🎙️</span>
+                    <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">New AI</span>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI Interviewer Chatbot</h3>
+                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Practice technical & HR interview rounds.</p>
+                </div>
+                <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    <span>Start Practice</span> &rarr;
+                </div>
+            </a>
+
+        </div>
+    </div>
+
+</div>
 @endsection
