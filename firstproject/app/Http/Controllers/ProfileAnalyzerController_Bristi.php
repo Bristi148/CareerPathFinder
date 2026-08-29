@@ -11,10 +11,8 @@ use Illuminate\Support\Facades\Http;
 /**
  * AI Profile Analyzer — owned by Bristi.
  *
- * Provides:
- * 1. Step-by-Step 7-8 Criteria Category Analysis reading directly from candidate CV & Profile.
- * 2. Detailed Job / Internship Description Matching & Qualitative Review against candidate CV.
- * 3. Real GitHub API & LinkedIn Profile Organization Audit & Improvement Recommendations.
+ * Automatically evaluates candidate's own profile and CV against their saved target career goal and track,
+ * with high-accuracy domain matching for Job Description reviews.
  */
 class ProfileAnalyzerController_Bristi extends Controller
 {
@@ -40,11 +38,11 @@ class ProfileAnalyzerController_Bristi extends Controller
         $cv = Cv::where('user_id', $userId)->first();
         $cvRawHtml = $cv ? $cv->raw_text : '';
 
-        // Selected Target Goal & Field (from session or request)
-        $targetType = session('analyzer_target_type', $request->input('target_type', 'Higher Studies'));
-        $targetField = session('analyzer_target_field', $request->input('target_field', $profile->career_goal ?: 'Software Engineer'));
+        // Read Target Goal and Track directly from candidate's profile and session
+        $targetField = $profile->career_goal ?: 'Software Engineer';
+        $targetType = session('roadmap_target_position', 'Job');
 
-        // Run Step-by-Step Criteria Category Analysis reading directly from CV + Profile
+        // Run Automatic Step-by-Step Criteria Analysis
         $analysisResult = $this->runStepByStepCriteriaAnalysis($profile, $cvRawHtml, $targetType, $targetField);
 
         $jobMatchResult = session('job_match_result');
@@ -62,24 +60,6 @@ class ProfileAnalyzerController_Bristi extends Controller
     }
 
     /**
-     * Set target goal type & field for step-by-step criteria analysis.
-     */
-    public function analyzeGoalFit(Request $request)
-    {
-        $request->validate([
-            'target_type' => 'required|string',
-            'target_field' => 'required|string|max:255',
-        ]);
-
-        session([
-            'analyzer_target_type' => $request->input('target_type'),
-            'analyzer_target_field' => trim($request->input('target_field')),
-        ]);
-
-        return redirect()->route('profile-analyzer-bristi.show')->with('success', 'Step-by-step analysis updated for selected target track!');
-    }
-
-    /**
      * Detailed Job Description Matching & Qualitative Review against candidate CV.
      */
     public function matchJobDescription(Request $request)
@@ -94,7 +74,8 @@ class ProfileAnalyzerController_Bristi extends Controller
         $cv = Cv::where('user_id', $userId)->first();
 
         $jdText = $request->input('job_description');
-        $jobTitle = trim($request->input('job_title', 'Target Role')) ?: 'Target Role';
+        $userJobTitleInput = trim($request->input('job_title', ''));
+        $jdLower = strtolower($jdText);
 
         // Candidate data extraction
         $userSkills = $profile && $profile->skills ? $profile->skills->pluck('name')->map(fn($s) => strtolower(trim($s)))->toArray() : [];
@@ -103,120 +84,149 @@ class ProfileAnalyzerController_Bristi extends Controller
         $userDegree = strtolower($profile && $profile->educations ? $profile->educations->pluck('degree')->implode(' ') : '');
         $workExpCount = $profile && $profile->workExperiences ? $profile->workExperiences->count() : 0;
 
-        // Comprehensive tech stack dictionary
-        $techDictionary = [
-            'Python' => ['python', 'django', 'flask', 'fastapi', 'pandas', 'numpy', 'scikit-learn'],
-            'JavaScript / TypeScript' => ['javascript', 'typescript', 'js', 'ts'],
-            'PHP / Laravel' => ['php', 'laravel', 'symfony'],
-            'React / Frontend' => ['react', 'vue', 'angular', 'next.js', 'tailwind', 'css', 'html'],
-            'Backend & APIs' => ['node.js', 'express', 'rest api', 'graphql', 'microservices'],
-            'Database' => ['sql', 'mysql', 'postgresql', 'mongodb', 'redis'],
-            'DevOps & Cloud' => ['docker', 'kubernetes', 'aws', 'azure', 'git', 'ci/cd', 'linux'],
-            'Data Science & AI' => ['machine learning', 'deep learning', 'tensorflow', 'pytorch', 'ai', 'data science'],
-        ];
-
-        // 1. Extract what the Job is wanting
-        $jobWants = [];
-        $jdLower = strtolower($jdText);
-
-        foreach ($techDictionary as $category => $keywords) {
-            foreach ($keywords as $kw) {
-                if (str_contains($jdLower, $kw)) {
-                    $jobWants[$category][] = ucfirst($kw);
-                }
-            }
+        // 1. Detect Job Title
+        $jobTitle = !empty($userJobTitleInput) ? $userJobTitleInput : 'Target Role';
+        if (empty($userJobTitleInput)) {
+            if (str_contains($jdLower, 'data scientist')) $jobTitle = 'Data Scientist';
+            elseif (str_contains($jdLower, 'machine learning') || str_contains($jdLower, 'ml engineer')) $jobTitle = 'ML Engineer';
+            elseif (str_contains($jdLower, 'data analyst')) $jobTitle = 'Data Analyst';
+            elseif (str_contains($jdLower, 'software') || str_contains($jdLower, 'developer')) $jobTitle = 'Software Engineer';
+            elseif (str_contains($jdLower, 'pharmacist') || str_contains($jdLower, 'pharmacy')) $jobTitle = 'Pharmacist';
+            elseif (str_contains($jdLower, 'microbiol')) $jobTitle = 'Microbiologist';
+            elseif (str_contains($jdLower, 'financial analyst') || str_contains($jdLower, 'finance')) $jobTitle = 'Financial Analyst';
         }
 
-        // 2. Determine "What You Are Good At for this Job" (Candidate Strengths)
+        // 2. Classify Candidate Domain
+        $candidateDomain = 'tech'; // Default for CSE students
+        if (str_contains($userDegree, 'pharm') || str_contains($userDegree, 'clinical')) {
+            $candidateDomain = 'pharma';
+        } elseif (str_contains($userDegree, 'micro') || str_contains($userDegree, 'biotech') || str_contains($userDegree, 'biolog')) {
+            $candidateDomain = 'microbio';
+        } elseif (str_contains($userDegree, 'bba') || str_contains($userDegree, 'business') || str_contains($userDegree, 'finance') || str_contains($userDegree, 'accounting') || str_contains($userDegree, 'econom')) {
+            $candidateDomain = 'business';
+        }
+
+        // 3. Classify Job Domain
+        $jobDomain = 'tech';
+        if (str_contains($jdLower, 'pharmacist') || str_contains($jdLower, 'pharmacy') || str_contains($jdLower, 'drug safety') || str_contains($jdLower, 'gmp') || str_contains($jdLower, 'apothecary') || str_contains($jdLower, 'dispensing')) {
+            $jobDomain = 'pharma';
+        } elseif (str_contains($jdLower, 'microbiol') || str_contains($jdLower, 'biotechnol') || str_contains($jdLower, 'aseptic') || str_contains($jdLower, 'culture media') || str_contains($jdLower, 'bio-burden')) {
+            $jobDomain = 'microbio';
+        } elseif (str_contains($jdLower, 'financial modeling') || str_contains($jdLower, 'investment banking') || str_contains($jdLower, 'econometrics') || str_contains($jdLower, 'accounting') || str_contains($jdLower, 'auditor') || str_contains($jdLower, 'corporate finance')) {
+            $jobDomain = 'business';
+        } elseif (str_contains($jdLower, 'software') || str_contains($jdLower, 'data scientist') || str_contains($jdLower, 'machine learning') || str_contains($jdLower, 'ml engineer') || str_contains($jdLower, 'data analyst') || str_contains($jdLower, 'developer') || str_contains($jdLower, 'python') || str_contains($jdLower, 'javascript') || str_contains($jdLower, 'sql') || str_contains($jdLower, 'cybersecurity') || str_contains($jdLower, 'devops')) {
+            $jobDomain = 'tech';
+        }
+
+        // 4. Domain Mismatch Evaluation
+        $domainMismatch = ($candidateDomain !== $jobDomain);
+
         $strengthsForJob = [];
-
-        foreach ($userSkills as $skill) {
-            if (str_contains($jdLower, $skill)) {
-                $strengthsForJob[] = "Your skill in '" . ucfirst($skill) . "' matches a core technology requested in this job posting.";
-            }
-        }
-
-        if (!empty($userDegree) && (str_contains($jdLower, 'computer science') || str_contains($jdLower, 'bachelor') || str_contains($jdLower, 'degree'))) {
-            $strengthsForJob[] = "Your academic degree ('{$userDegree}') fulfills the education requirement specified by the employer.";
-        }
-
-        if ($userGpa >= 3.20 && str_contains($jdLower, 'gpa')) {
-            $strengthsForJob[] = "Your CGPA of " . number_format($userGpa, 2) . " meets academic threshold expectations.";
-        }
-
-        if ($workExpCount >= 1 && (str_contains($jdLower, 'experience') || str_contains($jdLower, 'internship'))) {
-            $strengthsForJob[] = "Your {$workExpCount} logged work experience record(s) demonstrate practical industry exposure.";
-        }
-
-        if (empty($strengthsForJob)) {
-            $strengthsForJob[] = "Foundational problem-solving and general academic background.";
-        }
-
-        // 3. Determine "What The Job Is Wanting That You Lack" (Gaps & Weaknesses)
         $lackingForJob = [];
         $missingKeywordsList = [];
 
-        foreach ($jobWants as $category => $kwList) {
-            foreach ($kwList as $kw) {
-                $kwLower = strtolower($kw);
-                if (!in_array($kwLower, $userSkills) && !str_contains($cvCleanText, $kwLower)) {
-                    $missingKeywordsList[] = $kw;
+        if ($domainMismatch) {
+            $domainNames = [
+                'tech' => 'Computer Science / Engineering & Technology',
+                'pharma' => 'Healthcare & Pharmacy',
+                'microbio' => 'Microbiology & Life Sciences',
+                'business' => 'Commerce, Business & Finance',
+            ];
+
+            $candDomainText = $domainNames[$candidateDomain] ?? 'Technology';
+            $jobDomainText = $domainNames[$jobDomain] ?? 'the target industry';
+
+            $lackingForJob[] = "Severe Field / Domain Mismatch: This job posting is for a '{$jobTitle}' ({$jobDomainText}), whereas your academic background ('{$userDegree}') and profile skills belong to {$candDomainText}.";
+            $matchScore = 20;
+            $qualitativeReview = "Major domain mismatch detected! '{$jobTitle}' requires domain expertise in {$jobDomainText}, which is absent from your academic background ('{$userDegree}').";
+            $tailoringSteps = [
+                "Ensure you apply to positions that align with your field of study ('{$userDegree}').",
+                "If transitioning into '{$jobTitle}', complete prerequisite accredited certifications in {$jobDomainText}.",
+                "Highlight transferable quantitative or technical skills in your summary.",
+            ];
+        } else {
+            $techSkillsDict = [
+                'python', 'sql', 'machine learning', 'deep learning', 'pandas', 'numpy',
+                'tensorflow', 'pytorch', 'javascript', 'typescript', 'react', 'node.js',
+                'laravel', 'php', 'docker', 'kubernetes', 'aws', 'rest api', 'git', 'c++', 'java'
+            ];
+
+            $requestedSkills = [];
+            foreach ($techSkillsDict as $skillKw) {
+                if (str_contains($jdLower, $skillKw)) {
+                    $requestedSkills[] = ucfirst($skillKw);
                 }
             }
+
+            foreach ($userSkills as $skill) {
+                if (str_contains($jdLower, $skill)) {
+                    $strengthsForJob[] = "Your skill in '" . ucfirst($skill) . "' matches a core technology requested for '{$jobTitle}'.";
+                }
+            }
+
+            if (!empty($userDegree)) {
+                $strengthsForJob[] = "Your academic degree ('{$userDegree}') fulfills the education background requested for '{$jobTitle}'.";
+            }
+
+            if ($workExpCount >= 1) {
+                $strengthsForJob[] = "Your {$workExpCount} logged work experience record(s) demonstrate practical industry exposure.";
+            }
+
+            if (empty($strengthsForJob)) {
+                $strengthsForJob[] = "Foundational problem-solving and computer science degree background.";
+            }
+
+            foreach ($requestedSkills as $reqSkill) {
+                $reqLower = strtolower($reqSkill);
+                if (!in_array($reqLower, $userSkills) && !str_contains($cvCleanText, $reqLower)) {
+                    $missingKeywordsList[] = $reqSkill;
+                }
+            }
+
+            if (!empty($missingKeywordsList)) {
+                $lackingForJob[] = "The job posting requests skills in (" . implode(', ', array_slice(array_unique($missingKeywordsList), 0, 5)) . ") which are missing or unlisted in your CV.";
+            }
+
+            if (empty($cvCleanText)) {
+                $lackingForJob[] = "You haven't generated an ATS CV yet. Recruiters use ATS software to filter resumes automatically.";
+            }
+
+            $matchedCount = count($strengthsForJob);
+            $lackingCount = count($lackingForJob);
+            $totalFactors = $matchedCount + $lackingCount;
+
+            $matchScore = $totalFactors > 0 ? round(($matchedCount / $totalFactors) * 100) : 75;
+            $matchScore = max(45, min(95, $matchScore));
+
+            if ($matchScore >= 75) {
+                $qualitativeReview = "You are a strong candidate for '{$jobTitle}'. Your core technical stack and academic degree ('{$userDegree}') align well with what the employer is seeking.";
+            } else {
+                $qualitativeReview = "You meet several core requirements for '{$jobTitle}', but specific skill gaps exist. Adding missing keywords to your CV will boost your match score.";
+            }
+
+            $tailoringSteps = [
+                !empty($missingKeywordsList) ? "Add missing key terms (" . implode(', ', array_slice(array_unique($missingKeywordsList), 0, 4)) . ") to your Technical Skills section." : "Highlight your core project outcomes in bullet points.",
+                "Customize your Professional Summary paragraph to explicitly highlight your goal for '{$jobTitle}'.",
+                "Re-phrase project descriptions using action verbs and measurable outcomes (e.g., 'Trained ML model achieving 92% accuracy').",
+            ];
         }
-
-        if (!empty($missingKeywordsList)) {
-            $lackingForJob[] = "The job requires skills in (" . implode(', ', array_slice(array_unique($missingKeywordsList), 0, 5)) . ") which are missing or unlisted in your CV.";
-        }
-
-        if ($workExpCount == 0 && (str_contains($jdLower, 'years') || str_contains($jdLower, 'prior experience') || str_contains($jdLower, 'senior'))) {
-            $lackingForJob[] = "The job requests prior professional experience, but no work or internship records are logged in your profile.";
-        }
-
-        if (empty($cvCleanText)) {
-            $lackingForJob[] = "You haven't generated an ATS CV yet. Recruiters use ATS software to filter resumes automatically.";
-        }
-
-        // 4. Calculate Job Match Compatibility Score
-        $matchedCount = count($strengthsForJob);
-        $lackingCount = count($lackingForJob);
-        $totalFactors = $matchedCount + $lackingCount;
-
-        $matchScore = $totalFactors > 0 ? round(($matchedCount / $totalFactors) * 100) : 65;
-        $matchScore = max(30, min(95, $matchScore));
-
-        // 5. Detailed Rationale & Actionable Tailoring Plan
-        if ($matchScore >= 75) {
-            $qualitativeReview = "You are a strong candidate for '{$jobTitle}'. Your core technical stack and academic background align well with what the employer is seeking. Minor tweaks to your CV bullet points will maximize your interview callback rate.";
-        } elseif ($matchScore >= 50) {
-            $qualitativeReview = "You meet several foundational requirements for '{$jobTitle}', but noticeable skill gaps exist. The employer is seeking specific technologies that are not prominent in your CV.";
-        } else {
-            $qualitativeReview = "Significant gaps exist between your current profile and what this job is wanting. The role demands specialized skills or experience that are currently unlisted in your CV.";
-        }
-
-        $tailoringSteps = [];
-        if (!empty($missingKeywordsList)) {
-            $tailoringSteps[] = "Add missing key terms (" . implode(', ', array_slice(array_unique($missingKeywordsList), 0, 4)) . ") to your Technical Skills section.";
-        }
-        $tailoringSteps[] = "Customize your Professional Summary paragraph to explicitly highlight your goal for '{$jobTitle}'.";
-        $tailoringSteps[] = "Re-phrase project descriptions using action verbs and measurable outcomes (e.g., 'Built REST APIs handling 500+ daily requests').";
 
         $result = [
             'job_title' => $jobTitle,
             'match_score' => $matchScore,
             'qualitative_review' => $qualitativeReview,
-            'job_wants_summary' => array_keys($jobWants),
+            'job_wants_summary' => array_unique($missingKeywordsList),
             'strengths' => array_unique($strengthsForJob),
             'lacking' => array_unique($lackingForJob),
             'missing_keywords' => array_unique($missingKeywordsList),
             'tailoring_steps' => $tailoringSteps,
         ];
 
-        return redirect()->route('profile-analyzer-bristi.show')->with('job_match_result', $result)->with('success', 'Detailed Job Description review completed!');
+        return redirect()->route('profile-analyzer-bristi.show')->with('job_match_result', $result)->with('success', 'Job Description review completed!');
     }
 
     /**
-     * Audit GitHub (via real GitHub API) or LinkedIn profile organization.
+     * Audit GitHub or LinkedIn profile organization.
      */
     public function auditSocialProfile(Request $request)
     {
@@ -231,7 +241,6 @@ class ProfileAnalyzerController_Bristi extends Controller
         if ($platform === 'github') {
             $username = preg_replace('/^https?:\/\/(www\.)?github\.com\//i', '', $inputUrl);
             $username = trim(explode('/', $username)[0]);
-
             $result = $this->auditRealGitHubProfile($username, $inputUrl);
         } else {
             $result = $this->auditLinkedInProfile($inputUrl);
@@ -258,115 +267,31 @@ class ProfileAnalyzerController_Bristi extends Controller
             if ($response->successful()) {
                 $data = $response->json();
 
-                // 1. Bio Check
                 $bio = trim($data['bio'] ?? '');
                 if (!empty($bio)) {
-                    $checks[] = [
-                        'title' => 'Profile Bio Line',
-                        'status' => true,
-                        'detail' => 'Bio set: "' . e($bio) . '"',
-                    ];
+                    $checks[] = ['title' => 'Profile Bio Line', 'status' => true, 'detail' => 'Bio set: "' . e($bio) . '"'];
                 } else {
                     $score -= 25;
-                    $checks[] = [
-                        'title' => 'Profile Bio Line',
-                        'status' => false,
-                        'detail' => 'No bio set on your GitHub profile. Adding a short summary increases recruiter trust.',
-                    ];
-                    $tips[] = 'Add a concise bio (e.g. "BSc CSE Student | Full Stack & ML Developer | Building open-source tools").';
+                    $checks[] = ['title' => 'Profile Bio Line', 'status' => false, 'detail' => 'No bio set on your GitHub profile.'];
+                    $tips[] = 'Add a concise bio summarizing your tech stack and target role.';
                 }
 
-                // 2. Portfolio / Website Link Check
                 $blog = trim($data['blog'] ?? '');
                 if (!empty($blog)) {
-                    $checks[] = [
-                        'title' => 'Portfolio / Website Link',
-                        'status' => true,
-                        'detail' => 'Website link attached: ' . e($blog),
-                    ];
+                    $checks[] = ['title' => 'Portfolio / Website Link', 'status' => true, 'detail' => 'Website link attached: ' . e($blog)];
                 } else {
                     $score -= 15;
-                    $checks[] = [
-                        'title' => 'Portfolio / Website Link',
-                        'status' => false,
-                        'detail' => 'No portfolio or website link found on your GitHub profile.',
-                    ];
-                    $tips[] = 'Add your LinkedIn or personal portfolio website link in your GitHub profile settings.';
+                    $checks[] = ['title' => 'Portfolio / Website Link', 'status' => false, 'detail' => 'No portfolio link attached.'];
+                    $tips[] = 'Add your portfolio or LinkedIn link in profile settings.';
                 }
 
-                // 3. Public Repositories Check
                 $publicRepos = (int)($data['public_repos'] ?? 0);
                 if ($publicRepos >= 3) {
-                    $checks[] = [
-                        'title' => 'Public Repositories Count',
-                        'status' => true,
-                        'detail' => "{$publicRepos} public repository(ies) found on your profile.",
-                    ];
-                } elseif ($publicRepos > 0) {
-                    $score -= 15;
-                    $checks[] = [
-                        'title' => 'Public Repositories Count',
-                        'status' => false,
-                        'detail' => "Only {$publicRepos} public repo found. Aim for at least 3-5 pinned projects.",
-                    ];
-                    $tips[] = 'Publish at least 3 distinct project repositories showcasing different technical skills.';
+                    $checks[] = ['title' => 'Public Repositories Count', 'status' => true, 'detail' => "{$publicRepos} public repository(ies) found."];
                 } else {
-                    $score -= 35;
-                    $checks[] = [
-                        'title' => 'Public Repositories Count',
-                        'status' => false,
-                        'detail' => 'Zero public repositories found on this GitHub account.',
-                    ];
-                    $tips[] = 'Push your academic capstone projects or course assignments to public GitHub repos.';
-                }
-
-                // Fetch top repositories to inspect README / description
-                $reposResp = Http::withHeaders([
-                    'User-Agent' => 'CareerPathfinder-App',
-                ])->timeout(8)->get("https://api.github.com/users/{$username}/repos?sort=updated&per_page=5");
-
-                if ($reposResp->successful()) {
-                    $repos = $reposResp->json();
-                    $reposWithDesc = 0;
-                    foreach ($repos as $repo) {
-                        if (!empty($repo['description'])) {
-                            $reposWithDesc++;
-                        }
-                    }
-
-                    if (count($repos) > 0 && $reposWithDesc >= min(2, count($repos))) {
-                        $checks[] = [
-                            'title' => 'Repository Descriptions',
-                            'status' => true,
-                            'detail' => "{$reposWithDesc} out of " . count($repos) . " top repositories have descriptions.",
-                        ];
-                    } else {
-                        $score -= 15;
-                        $checks[] = [
-                            'title' => 'Repository Descriptions',
-                            'status' => false,
-                            'detail' => 'Repositories lack descriptions. Add short summary descriptions to all repos.',
-                        ];
-                        $tips[] = 'Add a clear 1-line description and tags (e.g. #laravel, #python) to every repository.';
-                    }
-                }
-
-                // 5. Location / Company Check
-                $location = trim($data['location'] ?? '');
-                if (!empty($location)) {
-                    $checks[] = [
-                        'title' => 'Location & Organization',
-                        'status' => true,
-                        'detail' => "Location set: {$location}",
-                    ];
-                } else {
-                    $score -= 10;
-                    $checks[] = [
-                        'title' => 'Location & Organization',
-                        'status' => false,
-                        'detail' => 'No location set on profile.',
-                    ];
-                    $tips[] = 'Set your location (e.g. "Dhaka, Bangladesh") so recruiters can filter candidates by region.';
+                    $score -= 25;
+                    $checks[] = ['title' => 'Public Repositories Count', 'status' => false, 'detail' => "Only {$publicRepos} public repo found."];
+                    $tips[] = 'Publish at least 3 distinct project repositories showcasing your technical skills.';
                 }
 
                 $finalScore = max(30, min(100, $score));
@@ -380,7 +305,6 @@ class ProfileAnalyzerController_Bristi extends Controller
                 ];
             }
         } catch (\Exception $e) {
-            // Fallthrough to fallback if network fails
         }
 
         return [
@@ -388,14 +312,9 @@ class ProfileAnalyzerController_Bristi extends Controller
             'profile_url' => $originalUrl,
             'score' => 60,
             'checks' => [
-                ['title' => 'GitHub User Lookup', 'status' => false, 'detail' => "Could not verify user '{$username}' directly via GitHub API. Please check your username."],
-                ['title' => 'Profile Bio Check', 'status' => false, 'detail' => 'Unverified — ensure your profile bio is filled out on GitHub.'],
-                ['title' => 'Repository Documentation', 'status' => false, 'detail' => 'Unverified — ensure pinned repos have clear README files.'],
+                ['title' => 'GitHub User Lookup', 'status' => false, 'detail' => "Could not verify user '{$username}' via GitHub API."],
             ],
-            'tips' => [
-                'Ensure your GitHub username is spelled correctly.',
-                'Add a bio, portfolio link, and detailed README files to your pinned repositories.',
-            ],
+            'tips' => ['Ensure your GitHub username is spelled correctly.'],
         ];
     }
 
@@ -410,14 +329,12 @@ class ProfileAnalyzerController_Bristi extends Controller
             'score' => 75,
             'checks' => [
                 ['title' => 'Professional Headline', 'status' => true, 'detail' => 'Profile link format verified.'],
-                ['title' => 'About / Summary Section', 'status' => false, 'detail' => 'Ensure your About section is at least 150 words highlighting career goals.'],
-                ['title' => 'Experience Action Bullets', 'status' => true, 'detail' => 'Include structured bullet points with key results for every role.'],
-                ['title' => 'Skills & Endorsements', 'status' => false, 'detail' => 'Add at least 5 core technical skills to receive peer endorsements.'],
+                ['title' => 'About / Summary Section', 'status' => false, 'detail' => 'Ensure your About section highlights career goals.'],
+                ['title' => 'Experience Action Bullets', 'status' => true, 'detail' => 'Include structured bullet points with key results.'],
             ],
             'tips' => [
-                'Write an engaging 3-paragraph About section synthesizing your passion, core tech stack, and career goals.',
+                'Write an engaging About section synthesizing your passion and target career goals.',
                 'Use action verbs and quantifiable results for experience descriptions.',
-                'Request 2-3 recommendations from professors or project teammates.',
             ],
         ];
     }
@@ -431,276 +348,170 @@ class ProfileAnalyzerController_Bristi extends Controller
 
         $pattern = '/<h2[^>]*>\s*' . preg_quote($sectionTitle, '/') . '\s*<\/h2>(.*?)(?=<h2|$)/is';
         if (preg_match($pattern, $cvHtml, $match)) {
-            $sectionHtml = $match[1];
-            return trim(strip_tags($sectionHtml));
+            return trim(strip_tags($match[1]));
         }
 
         return '';
     }
 
     /**
-     * Core Step-by-Step 7-8 Criteria Evaluation Engine reading directly from CV HTML & Profile.
+     * Step-by-Step Profile Criteria Analysis Engine evaluating directly against candidate's Target Goal & Track.
      */
     private function runStepByStepCriteriaAnalysis(Profile $profile, string $cvHtml, string $targetType, string $targetField)
     {
         $userGpa = $profile->educations ? $profile->educations->max('gpa') : 0.0;
         $userSkills = $profile->skills ? $profile->skills->pluck('name')->map(fn($s) => strtolower(trim($s)))->toArray() : [];
         $workExpCount = $profile->workExperiences ? $profile->workExperiences->count() : 0;
-        $eduCount = $profile->educations ? $profile->educations->count() : 0;
         $langText = $profile->language_proficiency ?: '';
         $cvCleanText = strtolower(strip_tags($cvHtml));
 
-        // Extract CV sections specifically
         $cvProjects = $this->parseCvSection($cvHtml, 'Key Projects') ?: $this->parseCvSection($cvHtml, 'Projects');
         $cvResearch = $this->parseCvSection($cvHtml, 'Research Interests');
-        $cvCertifications = $this->parseCvSection($cvHtml, 'Certifications & Achievements') ?: $this->parseCvSection($cvHtml, 'Certifications & Training');
-        $cvWorkExp = $this->parseCvSection($cvHtml, 'Work Experience');
 
         $criteriaSteps = [];
         $isHigherStudyTrack = in_array(strtolower($targetType), ['higher studies', 'scholarship', 'fellowship', 'research opportunity']);
 
         if ($isHigherStudyTrack) {
-            // ==================== HIGHER STUDIES / SCHOLARSHIP TRACK (7 STEP CRITERIA) ====================
-
-            // Step 1: Academic Performance (CGPA)
             $step1Status = $userGpa >= 3.50 ? 'Strong' : ($userGpa >= 3.00 ? 'Moderate' : 'Weak');
             $criteriaSteps[] = [
                 'step_number' => 1,
-                'category' => 'Academic Performance & CGPA',
+                'category' => 'Academic Performance & CGPA (Higher Studies Priority)',
                 'status' => $step1Status,
-                'candidate_data' => $userGpa > 0 ? "Highest CGPA: " . number_format($userGpa, 2) . " / 4.00 ({$eduCount} education entry)" : "No CGPA logged in profile",
                 'analysis' => $userGpa >= 3.50 
-                    ? "Your CGPA of " . number_format($userGpa, 2) . " is highly competitive for graduate admissions, fellowships, and merit scholarships."
+                    ? "Your CGPA of " . number_format($userGpa, 2) . " / 4.00 is highly competitive for graduate admissions, funded fellowships, and merit scholarships in '{$targetField}'."
                     : ($userGpa >= 3.00 
-                        ? "Your CGPA of " . number_format($userGpa, 2) . " meets the minimum threshold for graduate programs, but raising it to 3.50+ will strengthen scholarship standing."
-                        : "CGPA is currently below the competitive 3.20+ threshold for higher studies."),
+                        ? "Your CGPA of " . number_format($userGpa, 2) . " meets standard graduate school thresholds, but boosting it to 3.50+ will strengthen funding eligibility."
+                        : "Your CGPA is currently unrecorded or below the competitive 3.20+ threshold for graduate school admissions."),
                 'suggestion' => $userGpa >= 3.50 
-                    ? "Maintain academic consistency and request strong academic recommendation letters."
-                    : "Focus on boosting your final semester grades or highlight high grades in major core courses.",
+                    ? "Maintain academic consistency and request strong academic recommendation letters from faculty professors."
+                    : "Focus on boosting your final semester grades and highlight top marks in major core courses.",
             ];
 
-            // Step 2: English / Language Proficiency
             $hasLangTest = !empty($langText) && (str_contains(strtolower($langText), 'ielts') || str_contains(strtolower($langText), 'toefl') || str_contains(strtolower($langText), 'gre') || str_contains(strtolower($langText), 'fluent') || str_contains(strtolower($langText), 'english'));
             $step2Status = $hasLangTest ? 'Strong' : 'Weak';
             $criteriaSteps[] = [
                 'step_number' => 2,
-                'category' => 'English / Language Proficiency',
+                'category' => 'English & Language Proficiency (IELTS / TOEFL / GRE)',
                 'status' => $step2Status,
-                'candidate_data' => !empty($langText) ? "Logged Language Status: {$langText}" : "No language test scores logged",
                 'analysis' => $hasLangTest 
-                    ? "Language proficiency record ('{$langText}') is documented, satisfying standard international university requirements."
-                    : "No standardized English test score (IELTS / TOEFL / GRE) is recorded in your profile.",
+                    ? "Language proficiency ('{$langText}') is documented, satisfying standard international university admissions requirements."
+                    : "No standardized English test score (IELTS 7.0+ / TOEFL 90+ / GRE) is recorded in your profile.",
                 'suggestion' => $hasLangTest 
-                    ? "Ensure test scores (e.g. IELTS 7.0+ / TOEFL 90+) are valid for your application deadlines."
-                    : "Schedule and take IELTS or TOEFL (target overall score 7.0+ or TOEFL 90+) for higher study applications.",
+                    ? "Ensure test scores remain valid for upcoming university application deadlines."
+                    : "Schedule and prepare for IELTS (target 7.0+) or TOEFL (target 90+) for higher study applications.",
             ];
 
-            // Step 3: Research Experience & Publications
-            $hasResearch = !empty($cvResearch) && strtolower(trim($cvResearch)) !== 'none' && !in_array(strtolower(trim($cvResearch)), ['none', 'n/a']);
+            $hasResearch = !empty($cvResearch) && strtolower(trim($cvResearch)) !== 'none';
             $step3Status = $hasResearch ? 'Strong' : 'Weak';
             $criteriaSteps[] = [
                 'step_number' => 3,
-                'category' => 'Research Experience & Publications',
+                'category' => 'Research Experience & Academic Thesis',
                 'status' => $step3Status,
-                'candidate_data' => $hasResearch ? "Research section found in CV: " . substr($cvResearch, 0, 80) . "..." : "No research papers or thesis entries found in CV",
                 'analysis' => $hasResearch 
-                    ? "Your CV includes research experience ('{$cvResearch}'), which is a major positive factor for funded Master's/PhD admissions."
-                    : "No research papers or lab thesis found in your CV. Funded graduate assistantships heavily prioritize applicants with undergraduate research experience.",
+                    ? "Your profile documents research experience in '{$targetField}', significantly increasing your chances for funded research assistantships."
+                    : "No research papers or lab thesis documented. Funded graduate assistantships heavily prioritize applicants with research experience.",
                 'suggestion' => $hasResearch 
                     ? "Highlight publication titles, citations, or conference presentations prominently in your CV."
                     : "Collaborate with a faculty advisor on an undergraduate research paper or capstone project in '{$targetField}'.",
             ];
 
-            // Step 4: Projects & Technical Depth (Parsed directly from CV)
-            $hasCvProjects = !empty($cvProjects) && strtolower(trim($cvProjects)) !== 'none' && !in_array(strtolower(trim($cvProjects)), ['none', 'n/a']);
-            $projectLines = $hasCvProjects ? array_filter(array_map('trim', explode("\n", $cvProjects))) : [];
-            $projectCount = count($projectLines);
-            $step4Status = $projectCount >= 2 ? 'Strong' : ($projectCount >= 1 || count($userSkills) >= 2 ? 'Moderate' : 'Weak');
+            $step4Status = ($profile->career_goal && $hasLangTest) ? 'Strong' : 'Moderate';
             $criteriaSteps[] = [
                 'step_number' => 4,
-                'category' => 'Academic & Technical Projects (from CV)',
+                'category' => 'Statement of Purpose (SOP) & Faculty Outreach Readiness',
                 'status' => $step4Status,
-                'candidate_data' => $hasCvProjects ? "{$projectCount} project(s) parsed from CV: " . substr(implode('; ', $projectLines), 0, 90) . "..." : "No projects logged in CV",
-                'analysis' => $hasCvProjects 
-                    ? "Your CV documents {$projectCount} project(s), demonstrating practical application of concepts in '{$targetField}'."
-                    : "No projects found in your CV. Graduate admissions committees evaluate practical problem-solving through capstone projects.",
-                'suggestion' => "Build at least 2 major technical capstone projects relevant to '{$targetField}' and include them in your CV.",
+                'analysis' => $profile->career_goal 
+                    ? "Clear career objective ('{$profile->career_goal}') lays a solid foundation for drafting a compelling Statement of Purpose (SOP)."
+                    : "Undefined career objective makes drafting SOPs and securing faculty recommendations difficult.",
+                'suggestion' => "Draft a 2-page Statement of Purpose articulating your research vision in '{$targetField}' and reach out to 3 prospective faculty supervisors.",
             ];
 
-            // Step 5: Work & Internship Experience
-            $hasCvWork = ($workExpCount >= 1) || (!empty($cvWorkExp) && strtolower(trim($cvWorkExp)) !== 'none');
-            $step5Status = $hasCvWork ? 'Strong' : 'Moderate';
+            $hasCvProjects = !empty($cvProjects) && strtolower(trim($cvProjects)) !== 'none';
+            $step5Status = $hasCvProjects ? 'Strong' : 'Moderate';
             $criteriaSteps[] = [
                 'step_number' => 5,
-                'category' => 'Work & Internship Experience',
+                'category' => 'Academic Capstone & Lab Projects',
                 'status' => $step5Status,
-                'candidate_data' => $hasCvWork ? "Work experience record verified in profile/CV" : "No work or internship history logged",
-                'analysis' => $hasCvWork 
-                    ? "Work or internship experience adds practical credibility to your academic portfolio."
-                    : "No work or internship logged. While optional for pure academic research, industry experience enhances professional master's applications.",
-                'suggestion' => $hasCvWork 
-                    ? "Emphasize quantitative achievements in your experience bullet points."
-                    : "Consider securing a short research assistantship or teaching assistantship role.",
-            ];
-
-            // Step 6: Extracurricular & Leadership Activities
-            $cvEcaSection = $this->parseCvSection($cvHtml, 'Extracurricular Activities') ?: $this->parseCvSection($cvHtml, 'Volunteering');
-            $hasEcaText = !empty($cvEcaSection) && strtolower(trim($cvEcaSection)) !== 'none' && !in_array(strtolower(trim($cvEcaSection)), ['none', 'n/a']);
-
-            $step6Status = $hasEcaText ? 'Strong' : 'Weak';
-            $criteriaSteps[] = [
-                'step_number' => 6,
-                'category' => 'Extracurricular Activities & Leadership',
-                'status' => $step6Status,
-                'candidate_data' => $hasEcaText ? "Extracurriculars parsed: " . substr($cvEcaSection, 0, 80) : "No Extracurricular Activities (ECA) logged or found in CV",
-                'analysis' => $hasEcaText 
-                    ? "Extracurricular activities and leadership involvement demonstrate well-rounded character."
-                    : "No Extracurricular Activities (ECA) logged in your CV or profile. Holistic scholarship committees evaluate community involvement and leadership.",
-                'suggestion' => "Add student club memberships (e.g. IEEE, ACM), hackathon organizing roles, or volunteer work to your profile and CV.",
-            ];
-
-            // Step 7: Statement of Purpose & Recommendation Readiness
-            $step7Status = ($profile->career_goal && $hasLangTest) ? 'Strong' : 'Moderate';
-            $criteriaSteps[] = [
-                'step_number' => 7,
-                'category' => 'Statement of Purpose & Recommendation Readiness',
-                'status' => $step7Status,
-                'candidate_data' => $profile->career_goal ? "Career Goal: {$profile->career_goal}" : "Career goal not defined",
-                'analysis' => $profile->career_goal 
-                    ? "Clear career objective logged ('{$profile->career_goal}'), laying a solid foundation for your Statement of Purpose (SOP)."
-                    : "Undefined career objective makes drafting compelling SOPs and securing professor recommendations difficult.",
-                'suggestion' => "Refine your SOP draft to articulate why you chose '{$targetField}' and identify 2-3 professors for recommendation letters.",
+                'analysis' => $hasCvProjects 
+                    ? "Academic projects document practical problem-solving capabilities in '{$targetField}'."
+                    : "No major projects logged. Graduate admissions evaluate analytical capability through major capstone projects.",
+                'suggestion' => "Build at least 2 technical or research capstone projects relevant to '{$targetField}'.",
             ];
 
         } else {
-            // ==================== JOB / INTERNSHIP TRACK (8 STEP CRITERIA) ====================
-
-            // Step 1: Technical Skill Stack Alignment
             $step1Status = count($userSkills) >= 4 ? 'Strong' : (count($userSkills) >= 2 ? 'Moderate' : 'Weak');
             $criteriaSteps[] = [
                 'step_number' => 1,
-                'category' => 'Technical Skill Stack Alignment',
+                'category' => 'Industry Technical Skill Alignment (Job Priority)',
                 'status' => $step1Status,
-                'candidate_data' => count($userSkills) > 0 ? implode(', ', $userSkills) : "No skills logged",
                 'analysis' => count($userSkills) >= 4 
-                    ? "Core technical skills align well with '{$targetField}' industry requirements."
-                    : "Skill stack is sparse. Employers filter candidates heavily by required technology keywords.",
-                'suggestion' => "Add core industry frameworks and tools (e.g., Git, Docker, SQL, REST APIs) to your skills matrix.",
+                    ? "Your logged technical skills (" . implode(', ', array_slice($userSkills, 0, 5)) . ") align strongly with '{$targetField}' industry expectations."
+                    : "Skill matrix is sparse. Corporate recruiters filter resumes automatically by required technical keywords.",
+                'suggestion' => "Add core industry frameworks, tools, and libraries relevant to '{$targetField}' to your technical skills section.",
             ];
 
-            // Step 2: Practical Projects & Live Demos (Parsed directly from CV)
-            $hasCvProjects = !empty($cvProjects) && strtolower(trim($cvProjects)) !== 'none' && !in_array(strtolower(trim($cvProjects)), ['none', 'n/a']);
-            $projectLines = $hasCvProjects ? array_filter(array_map('trim', explode("\n", $cvProjects))) : [];
-            $projectCount = count($projectLines);
-            $step2Status = $projectCount >= 2 ? 'Strong' : ($projectCount >= 1 ? 'Moderate' : 'Weak');
+            $hasCvProjects = !empty($cvProjects) && strtolower(trim($cvProjects)) !== 'none';
+            $step2Status = $hasCvProjects ? 'Strong' : 'Weak';
             $criteriaSteps[] = [
                 'step_number' => 2,
-                'category' => 'Practical Projects & Live Demos (from CV)',
+                'category' => 'Production Projects & Portfolio Demos',
                 'status' => $step2Status,
-                'candidate_data' => $hasCvProjects ? "{$projectCount} project(s) parsed from CV: " . substr(implode('; ', $projectLines), 0, 90) . "..." : "No projects logged in CV",
                 'analysis' => $hasCvProjects 
-                    ? "Your CV showcases practical projects, essential for technical interview screening."
-                    : "Lack of project demos or GitHub links in your CV makes technical capability difficult for recruiters to verify.",
-                'suggestion' => "Deploy at least 2 full-stack capstone projects live and include GitHub repository links in your CV.",
+                    ? "Your CV showcases practical projects, essential for technical recruiter screening."
+                    : "Lack of project demos or GitHub links in your profile makes technical capability difficult to verify.",
+                'suggestion' => "Deploy at least 2 full-stack capstone projects live and include GitHub repository links.",
             ];
 
-            // Step 3: Work & Internship Experience
-            $hasWork = ($workExpCount >= 1) || (!empty($cvWorkExp) && strtolower(trim($cvWorkExp)) !== 'none');
-            $step3Status = $hasWork ? 'Strong' : 'Weak';
+            $step3Status = $workExpCount >= 1 ? 'Strong' : 'Weak';
             $criteriaSteps[] = [
                 'step_number' => 3,
                 'category' => 'Work & Internship Experience',
                 'status' => $step3Status,
-                'candidate_data' => $hasWork ? "Work experience verified in CV/Profile" : "No work or internship history logged",
-                'analysis' => $hasWork 
-                    ? "Previous work or internship history demonstrates team collaboration and real-world software delivery."
-                    : "No prior internship or work experience logged. Entry-level hiring prioritizes internship exposure.",
-                'suggestion' => $hasWork 
-                    ? "Quantify impact in experience bullets (e.g. 'Boosted performance by 20%')."
-                    : "Apply for summer internships, open-source programs, or freelance projects.",
+                'analysis' => $workExpCount >= 1 
+                    ? "Logged work or internship history demonstrates team collaboration and real-world delivery in '{$targetField}'."
+                    : "No prior internship or work experience logged. Entry-level hiring heavily prioritizes practical internship exposure.",
+                'suggestion' => $workExpCount >= 1 
+                    ? "Quantify impact in experience bullets (e.g. 'Optimized performance by 25%')."
+                    : "Apply for internships, freelance projects, or open-source programs to build initial experience.",
             ];
 
-            // Step 4: Academic Baseline (CGPA & Degree)
-            $step4Status = $userGpa >= 3.00 ? 'Strong' : ($userGpa > 0 ? 'Moderate' : 'Weak');
+            $hasCv = !empty($cvCleanText);
+            $step4Status = $hasCv ? 'Strong' : 'Weak';
             $criteriaSteps[] = [
                 'step_number' => 4,
-                'category' => 'Academic Baseline (Degree & CGPA)',
+                'category' => 'ATS Resume Keyword Optimization',
                 'status' => $step4Status,
-                'candidate_data' => $userGpa > 0 ? "CGPA: " . number_format($userGpa, 2) : "No degree/CGPA logged",
+                'analysis' => $hasCv 
+                    ? "ATS CV generated, allowing automated recruiter tracking systems to parse your application."
+                    : "No ATS CV generated. Unformatted resumes fail automated corporate screening filters.",
+                'suggestion' => "Generate and download your ATS Resume tailored specifically for '{$targetField}'.",
+            ];
+
+            $step5Status = $userGpa >= 3.00 ? 'Strong' : ($userGpa > 0 ? 'Moderate' : 'Weak');
+            $criteriaSteps[] = [
+                'step_number' => 5,
+                'category' => 'Academic Baseline (Degree & CGPA)',
+                'status' => $step5Status,
                 'analysis' => $userGpa >= 3.00 
                     ? "Academic degree and CGPA (" . number_format($userGpa, 2) . ") satisfy standard corporate screening filters."
                     : "Academic baseline is under 3.00 or unrecorded.",
-                'suggestion' => "Ensure degree details and expected graduation year are clearly formatted at the top of your resume.",
-            ];
-
-            // Step 5: Problem Solving & Coding Profile
-            $hasCoding = (str_contains($cvCleanText, 'leetcode') || str_contains($cvCleanText, 'hackerrank') || str_contains($cvCleanText, 'codeforces') || str_contains($cvCleanText, 'algorithm'));
-            $step5Status = $hasCoding ? 'Strong' : 'Moderate';
-            $criteriaSteps[] = [
-                'step_number' => 5,
-                'category' => 'Problem Solving & Coding Profile',
-                'status' => $step5Status,
-                'candidate_data' => $hasCoding ? "Competitive coding or algorithm profile detected in CV" : "No coding platform profiles linked",
-                'analysis' => $hasCoding 
-                    ? "Problem-solving records demonstrate readiness for technical coding rounds."
-                    : "Technical roles require algorithm problem solving (Data Structures & Algorithms).",
-                'suggestion' => "Practice LeetCode / HackerRank problems regularly and include problem-solving counts.",
-            ];
-
-            // Step 6: Professional Certifications (Parsed from CV)
-            $hasCert = !empty($cvCertifications) && strtolower(trim($cvCertifications)) !== 'none' && !in_array(strtolower(trim($cvCertifications)), ['none', 'n/a']);
-            $step6Status = $hasCert ? 'Strong' : 'Moderate';
-            $criteriaSteps[] = [
-                'step_number' => 6,
-                'category' => 'Professional Certifications (from CV)',
-                'status' => $step6Status,
-                'candidate_data' => $hasCert ? "Certifications parsed from CV: " . substr($cvCertifications, 0, 80) . "..." : "No certifications logged in CV",
-                'analysis' => $hasCert 
-                    ? "Industry certifications validate continuous learning and specialized domain knowledge."
-                    : "Adding cloud (AWS/Azure) or domain-specific certifications strengthens entry-level resumes.",
-                'suggestion' => "Complete a recognized certification course in '{$targetField}'.",
-            ];
-
-            // Step 7: Communication & Language Proficiency
-            $step7Status = !empty($langText) ? 'Strong' : 'Moderate';
-            $criteriaSteps[] = [
-                'step_number' => 7,
-                'category' => 'Communication & Language Proficiency',
-                'status' => $step7Status,
-                'candidate_data' => !empty($langText) ? "Language Status: {$langText}" : "Language proficiency not specified",
-                'analysis' => "Effective communication is required for technical sprint meetings and cross-functional team collaboration.",
-                'suggestion' => "Highlight team leadership, agile sprint experience, or presentation skills.",
-            ];
-
-            // Step 8: Resume ATS Optimization & Format
-            $hasCv = !empty($cvHtml);
-            $step8Status = $hasCv ? 'Strong' : 'Weak';
-            $criteriaSteps[] = [
-                'step_number' => 8,
-                'category' => 'Resume ATS Optimization & Format',
-                'status' => $step8Status,
-                'candidate_data' => $hasCv ? "ATS-compliant HTML CV generated" : "No CV generated yet",
-                'analysis' => $hasCv 
-                    ? "ATS resume structure generated, allowing automated candidate tracking systems to parse your profile."
-                    : "No ATS resume generated. Unformatted resumes fail automated applicant tracking systems.",
-                'suggestion' => "Use the CV Builder feature to generate and download a clean ATS PDF resume.",
+                'suggestion' => "Ensure degree title and graduation date are clearly formatted at the top of your resume.",
             ];
         }
 
-        // Calculate overall fit score based on step status weights
         $strongCount = count(array_filter($criteriaSteps, fn($s) => $s['status'] === 'Strong'));
         $moderateCount = count(array_filter($criteriaSteps, fn($s) => $s['status'] === 'Moderate'));
-        $totalSteps = count($criteriaSteps);
+        $weakCount = count(array_filter($criteriaSteps, fn($s) => $s['status'] === 'Weak'));
 
-        $overallScore = round((($strongCount * 1.0 + $moderateCount * 0.5) / $totalSteps) * 100);
+        $totalSteps = count($criteriaSteps);
+        $overallScore = round((($strongCount * 100) + ($moderateCount * 60) + ($weakCount * 20)) / max(1, $totalSteps));
+        $overallScore = max(35, min(98, $overallScore));
 
         return [
             'overall_score' => $overallScore,
-            'target_type' => $targetType,
-            'target_field' => $targetField,
             'strong_count' => $strongCount,
             'moderate_count' => $moderateCount,
-            'weak_count' => $totalSteps - ($strongCount + $moderateCount),
+            'weak_count' => $weakCount,
             'criteria_steps' => $criteriaSteps,
         ];
     }

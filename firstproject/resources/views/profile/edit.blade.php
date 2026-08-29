@@ -8,7 +8,7 @@
         <div>
             <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Complete Your Student Profile</h1>
             <p class="mt-1 text-slate-600 text-sm">
-                Provide rich academic and professional details to maximize your AI matching eligibility for scholarships and internships.
+           
             </p>
         </div>
         <a href="{{ route('dashboard') }}"
@@ -23,7 +23,7 @@
             <span class="text-xs font-bold uppercase tracking-widest text-indigo-300">Profile Strength Status</span>
             <h2 class="text-2xl font-black">Your Profile is {{ $profile->completion_percent }}% Complete</h2>
             <p class="text-xs text-slate-300 max-w-xl">
-                Completing your career goal, education, skills, and work experience enables accurate AI analysis and automated CV building.
+                
             </p>
         </div>
         <div class="w-full md:w-64 bg-white/10 p-4 rounded-xl border border-white/15 space-y-2">
@@ -48,11 +48,11 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>🎯</span> Career Goal & Language Proficiency
+                Career Goal & Language Proficiency
             </h2>
             <span class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full font-semibold">Step 1</span>
         </div>
-        <p class="text-xs text-slate-500">Define your primary career target to customize your personalized career roadmap and AI profile analyzer.</p>
+        <p class="text-xs text-slate-500"></p>
 
         <form method="POST" action="{{ route('profile.update') }}" class="space-y-4">
             @csrf
@@ -83,7 +83,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>🎓</span> Academic Background & Education
+                Academic Background & Education
             </h2>
             <span class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full font-semibold">Step 2</span>
         </div>
@@ -97,7 +97,7 @@
                         <p class="text-xs text-slate-600">{{ $edu->degree ?: 'Degree not specified' }}</p>
                         @if($edu->start_date || $edu->end_date)
                             <p class="text-xs text-slate-400">
-                                📅 {{ $edu->start_date ? date('M Y', strtotime($edu->start_date)) : '' }} 
+                                {{ $edu->start_date ? date('M Y', strtotime($edu->start_date)) : '' }} 
                                 {{ ($edu->start_date && $edu->end_date) ? '-' : '' }} 
                                 {{ $edu->end_date ? date('M Y', strtotime($edu->end_date)) : 'Present' }}
                             </p>
@@ -145,7 +145,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>⚡</span> Technical & Core Skills
+                Technical & Core Skills
             </h2>
             <span class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full font-semibold">Step 3</span>
         </div>
@@ -189,7 +189,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>💼</span> Work & Internship Experience
+                Work & Internship Experience
             </h2>
             <span class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full font-semibold">Step 4</span>
         </div>
@@ -202,7 +202,7 @@
                     <p class="text-xs text-slate-600 font-medium">{{ $we->company }}</p>
                     @if($we->start_date || $we->end_date)
                         <p class="text-xs text-slate-400">
-                            📅 {{ $we->start_date ? date('M Y', strtotime($we->start_date)) : '' }} 
+                            {{ $we->start_date ? date('M Y', strtotime($we->start_date)) : '' }} 
                             {{ ($we->start_date && $we->end_date) ? '-' : '' }} 
                             {{ $we->end_date ? date('M Y', strtotime($we->end_date)) : 'Present' }}
                         </p>

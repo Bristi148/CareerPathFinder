@@ -30,6 +30,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/education', [ProfileController::class, 'addEducation'])->name('profile.addEducation');
+    Route::post('/profile/skill', [ProfileController::class, 'addSkill'])->name('profile.addSkill');
+    Route::post('/profile/work-experience', [ProfileController::class, 'addWorkExperience'])->name('profile.addWorkExperience');
 
     Route::get('/cv-builder', [CvBuilderController::class, 'show'])->name('cv-builder.show');
     Route::post('/cv-builder', [CvBuilderController::class, 'store'])->name('cv-builder.store');

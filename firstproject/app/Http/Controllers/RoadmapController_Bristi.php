@@ -11,11 +11,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Adaptive Career Roadmap Generator — owned by Bristi.
  *
- * Provides:
- * 1. Personalized & Adaptive Career Plan (evaluates existing CV, skills, & Profile Analyzer gaps).
- * 2. 6-Phase Milestone Journey (Current Position -> Skill Development -> Project Building -> Portfolio -> Interview Prep -> Application Readiness).
- * 3. Rich step details (Why needed, What to learn, Working YouTube course recommendations, Practical exercises, Projects to build, Weekly/Daily schedule).
- * 4. Automatic Re-assessment & Adaptive Updates when candidate gains new skills or profile updates.
+ * Provides highly specific, non-generic, role-accurate 6-phase career journeys with curated course lists for ANY profession and track.
  */
 class RoadmapController_Bristi extends Controller
 {
@@ -35,18 +31,15 @@ class RoadmapController_Bristi extends Controller
         $cv = Cv::where('user_id', $userId)->first();
 
         // Retrieve saved form preferences from session or defaults
-        $targetPosition = session('roadmap_target_position', 'Internship');
-        $skillLevel = session('roadmap_skill_level', 'Intermediate');
-        $weeklyHours = session('roadmap_weekly_hours', '10-20 hrs/week');
-        $targetDeadline = session('roadmap_target_deadline', '3 Months');
+        $targetPosition = session('roadmap_target_position', 'Job');
 
         $stepsRaw = RoadmapStep_Bristi::where('profile_id', $profile->id)
             ->orderBy('step_order', 'asc')
             ->get();
 
-        // Enrich short DB step titles with rich step metadata, YouTube recommendations, and dynamic time allocations
-        $steps = $stepsRaw->map(function ($step) use ($profile, $weeklyHours, $targetDeadline) {
-            return $this->enrichStepDetails($step, $profile->career_goal ?: 'Software Engineer', $weeklyHours, $targetDeadline);
+        // Enrich step titles with phase names & valid course recommendations
+        $steps = $stepsRaw->map(function ($step) use ($profile) {
+            return $this->enrichStepDetails($step, $profile->career_goal ?: 'Software Engineer');
         });
 
         $totalSteps = $steps->count();
@@ -60,24 +53,18 @@ class RoadmapController_Bristi extends Controller
             'totalSteps',
             'completedSteps',
             'progressPercent',
-            'targetPosition',
-            'skillLevel',
-            'weeklyHours',
-            'targetDeadline'
+            'targetPosition'
         ));
     }
 
     /**
-     * Generate an Adaptive & Personalized Career Plan tailored to existing skills & Profile Analyzer gaps.
+     * Generate a Role-Specific, Non-Generic Career Plan with Real Course Lists.
      */
     public function generate(Request $request)
     {
         $request->validate([
             'career_goal' => 'required|string|max:255',
             'target_position' => 'required|string',
-            'skill_level' => 'required|string',
-            'weekly_hours' => 'required|string',
-            'target_deadline' => 'required|string',
         ]);
 
         $userId = Auth::id();
@@ -86,43 +73,23 @@ class RoadmapController_Bristi extends Controller
             ['completion_percent' => 0]
         );
 
-        $cv = Cv::where('user_id', $userId)->first();
-        $cvTextLower = strtolower(($cv ? strip_tags($cv->raw_text) : ''));
-
         $goal = trim($request->input('career_goal'));
-        $targetPosition = $request->input('target_position');
-        $skillLevel = $request->input('skill_level');
-        $weeklyHours = $request->input('weekly_hours');
-        $targetDeadline = $request->input('target_deadline');
+        $targetPosition = trim($request->input('target_position'));
 
         // Save submitted preferences into session so form selections persist across redirects
         session([
             'roadmap_target_position' => $targetPosition,
-            'roadmap_skill_level' => $skillLevel,
-            'roadmap_weekly_hours' => $weeklyHours,
-            'roadmap_target_deadline' => $targetDeadline,
         ]);
 
         // Update target goal in profile
         $profile->career_goal = $goal;
         $profile->save();
 
-        // Gather existing candidate skills to avoid telling them to relearn what they know
-        $existingSkills = $profile->skills->pluck('name')->map(fn($s) => strtolower(trim($s)))->toArray();
-
-        // Clear old steps for fresh adaptive generation
+        // Clear old steps for fresh generation
         RoadmapStep_Bristi::where('profile_id', $profile->id)->delete();
 
-        // Build Adaptive 6-Phase Plan based specifically on $goal
-        $adaptiveSteps = $this->buildAdaptiveRoadmapPlan(
-            $goal,
-            $targetPosition,
-            $skillLevel,
-            $weeklyHours,
-            $targetDeadline,
-            $existingSkills,
-            $cvTextLower
-        );
+        // Build Highly Specific & Role-Accurate 6-Phase Plan
+        $adaptiveSteps = $this->buildAdaptiveRoadmapPlan($goal, $targetPosition);
 
         foreach ($adaptiveSteps as $index => $stepData) {
             $shortTitle = substr(trim($stepData['title']), 0, 240);
@@ -136,34 +103,7 @@ class RoadmapController_Bristi extends Controller
             ]);
         }
 
-        return redirect()->route('roadmap-bristi.show')->with('success', "Personalized Adaptive Career Roadmap generated for '{$goal}' ({$targetPosition} track)! Timeframe: {$targetDeadline}, Commitment: {$weeklyHours}.");
-    }
-
-    /**
-     * Automatically Re-assess & Update Roadmap based on newly acquired skills or CV updates.
-     */
-    public function reassess(Request $request)
-    {
-        $userId = Auth::id();
-        $profile = Profile::with('skills')->where('user_id', $userId)->firstOrFail();
-        $existingSkills = $profile->skills->pluck('name')->map(fn($s) => strtolower(trim($s)))->toArray();
-
-        $steps = RoadmapStep_Bristi::where('profile_id', $profile->id)->get();
-        $updatedCount = 0;
-
-        foreach ($steps as $step) {
-            $stepTitleLower = strtolower($step->title);
-            foreach ($existingSkills as $sk) {
-                if (!empty($sk) && str_contains($stepTitleLower, $sk) && $step->status !== 'completed') {
-                    $step->status = 'completed';
-                    $step->save();
-                    $updatedCount++;
-                    break;
-                }
-            }
-        }
-
-        return redirect()->route('roadmap-bristi.show')->with('success', "Roadmap reassessed! Automatically marked {$updatedCount} step(s) as completed based on your updated profile skills.");
+        return redirect()->route('roadmap-bristi.show')->with('success', "Personalized Career Roadmap generated for '{$goal}' ({$targetPosition} track)!");
     }
 
     /**
@@ -185,7 +125,7 @@ class RoadmapController_Bristi extends Controller
     }
 
     /**
-     * Preserved legacy manual step addition.
+     * Preserved manual step addition.
      */
     public function addStep(Request $request)
     {
@@ -208,285 +148,310 @@ class RoadmapController_Bristi extends Controller
     }
 
     /**
-     * Dynamic Helper to enrich step title with rich metadata, YouTube recommendations, and timeframe schedules.
+     * Helper to assign Phase & Valid Course Recommendations.
      */
-    private function enrichStepDetails($step, string $careerGoal, string $weeklyHours, string $targetDeadline)
+    private function enrichStepDetails($step, string $careerGoal)
     {
-        $titleLower = strtolower($step->title);
         $step->step_title = $step->title;
 
-        // Compute phase duration string dynamically based on target deadline
-        $phaseDuration = match($targetDeadline) {
-            '1 Month' => '1 Week Fast Track',
-            '6 Months' => '6 Weeks Extended Track',
-            '1 Year' => '2 Months Deep Focus',
-            default => '3 Weeks Standard Pace',
+        // Assign phase title based on step order
+        $step->phase = match((int) $step->step_order) {
+            1 => 'Phase 1: Domain Mastery & Core Principles',
+            2 => 'Phase 2: Applied Projects, Case Studies & Lab Work',
+            3 => 'Phase 3: Portfolio, SOP & Document Setup',
+            4 => 'Phase 4: Technical Assessments & Exam / Interview Prep',
+            5 => 'Phase 5: Target Directory & Opportunity Alignment',
+            6 => 'Phase 6: Application & Submission Execution',
+            default => 'Phase ' . $step->step_order . ': Career Milestone',
         };
 
-        $shortDuration = match($targetDeadline) {
-            '1 Month' => '3 Days Sprint',
-            '6 Months' => '2 Weeks Allocated',
-            '1 Year' => '1 Month Allocated',
-            default => '1 Week Allocated',
-        };
+        // Create direct search links for YouTube course masterclasses
+        $topic1 = urlencode($step->title . ' full course');
+        $topic2 = urlencode($careerGoal . ' ' . $step->type . ' practical tutorial');
 
-        if (str_contains($titleLower, 'deep learning') || str_contains($titleLower, 'mlops')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Your profile has Python/SQL baseline, so basic syntax is skipped to focus on missing Deep Learning & MLOps deployment.";
-            $step->what_to_learn = 'PyTorch neural networks, Convolutional Networks, Docker containerization, FastAPI model serving.';
-            $step->youtube_recommendation = [
-                'title' => 'PyTorch & MLOps Full Tutorial (freeCodeCamp)',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=V_xro1bcAuA',
-            ];
-            $step->exercise = 'Train a ResNet image classifier in PyTorch, wrap in a FastAPI endpoint, and package into Docker.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Global ML & AI Opportunity Directory";
-        } elseif (str_contains($titleLower, 'mobile') || str_contains($titleLower, 'flutter') || str_contains($titleLower, 'android')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Fulfills core mobile architecture and cross-platform framework requirements for '{$careerGoal}'.";
-            $step->what_to_learn = 'Flutter Dart / Android Kotlin, State Management (Bloc/Provider), REST API integration, SQLite.';
-            $step->youtube_recommendation = [
-                'title' => 'Flutter & Mobile App Development Full Course',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=VPvVD8t0n58',
-            ];
-            $step->exercise = 'Build a cross-platform mobile app with offline storage and API synchronization.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Mobile App Developer Opportunities";
-        } elseif (str_contains($titleLower, 'devops') || str_contains($titleLower, 'cloud') || str_contains($titleLower, 'terraform')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Identified missing Infrastructure as Code (IaC) and cloud container orchestration skills for '{$careerGoal}'.";
-            $step->what_to_learn = 'Docker, Kubernetes, Terraform IaC, AWS EC2/S3, GitHub Actions CI/CD pipelines.';
-            $step->youtube_recommendation = [
-                'title' => 'DevOps & Docker Kubernetes Full Course',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=hQcFE0RD0cQ',
-            ];
-            $step->exercise = 'Provision a Kubernetes cluster on cloud using Terraform scripts and set up automated CI/CD.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Cloud & DevOps Listings";
-        } elseif (str_contains($titleLower, 'research literature') || str_contains($titleLower, 'academic paper')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Funded higher studies and PhD programs heavily prioritize research literature review and methodology skills.";
-            $step->what_to_learn = 'Academic paper reading methodology, LaTeX formatting, Research methodology, State-of-the-Art benchmarks.';
-            $step->youtube_recommendation = [
-                'title' => 'How to Read & Write Academic Research Papers',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=Gv16wS8oZDM',
-            ];
-            $step->exercise = 'Write a 3-page literature review synthesizing 5 recent IEEE/ACM conference papers in ' . $careerGoal . '.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "DAAD & Fulbright Research Grants";
-        } elseif (str_contains($titleLower, 'network security') || str_contains($titleLower, 'penetration')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Identified missing network security and vulnerability assessment certifications.";
-            $step->what_to_learn = 'Wireshark packet analysis, Nmap scanning, Burp Suite web vulnerability exploitation, OWASP Top 10.';
-            $step->youtube_recommendation = [
-                'title' => 'Ethical Hacking & Network Security Full Course',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=3Kq1MIfTWCE',
-            ];
-            $step->exercise = 'Complete 5 TryHackMe security rooms and document exploit writeups.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = 'CyberCorps / SOC Analyst Listings';
-        } elseif (str_contains($titleLower, 'python') || str_contains($titleLower, 'sql')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Identified missing Python & SQL data manipulation baseline in your profile.";
-            $step->what_to_learn = 'Pandas dataframes, NumPy array math, SQL joins, aggregate queries, data cleaning.';
-            $step->youtube_recommendation = [
-                'title' => 'Python for Data Science Full Course',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=rfscVS0vtbw',
-            ];
-            $step->exercise = 'Clean an unformatted CSV dataset of 10,000 rows and export summary analytics.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = 'Platform Data & ML Listings';
-        } elseif (str_contains($titleLower, 'git')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Identified missing Git version control experience in your profile.";
-            $step->what_to_learn = 'Git branching, rebasing, pull requests, resolving merge conflicts, GitHub Actions.';
-            $step->youtube_recommendation = [
-                'title' => 'Git and GitHub Crash Course for Beginners',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=RGOj5yH7evE',
-            ];
-            $step->exercise = 'Create a multi-branch repository and execute a pull request review cycle.';
-            $step->weekly_schedule = "{$weeklyHours} ({$shortDuration})";
-            $step->connected_opportunity = 'Standard Tech Listings';
-        } elseif (str_contains($titleLower, 'full-stack') || str_contains($titleLower, 'framework') || str_contains($titleLower, 'web')) {
-            $step->phase = 'Phase 1: Skill Gap Bridging';
-            $step->why_needed = "Fulfills core backend and REST API framework gaps for '{$careerGoal}'.";
-            $step->what_to_learn = 'RESTful API architecture, JWT authentication, MySQL indexing, Redis caching, Docker.';
-            $step->youtube_recommendation = [
-                'title' => 'Laravel / Full-Stack Web Development Masterclass',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=MYyJ4Athugi',
-            ];
-            $step->exercise = 'Design a scalable database schema and build authenticated REST endpoints.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Global Tech Opportunities";
-        } elseif (str_contains($titleLower, 'capstone') || str_contains($titleLower, 'deploy')) {
-            $step->phase = 'Phase 2: Hands-on Project Building';
-            $step->why_needed = "Recruiters and graduate committees require verified project demos rather than just course certificates.";
-            $step->what_to_learn = 'End-to-end software development life cycle, database integration, UI/UX polish, cloud deployment.';
-            $step->youtube_recommendation = [
-                'title' => 'Docker & Cloud Deployment Full Course',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=fqMOX6JJhGo',
-            ];
-            $step->exercise = "Build a complete capstone project tailored to '{$careerGoal}' and deploy it live with a public URL.";
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Platform Project Competitions";
-        } elseif (str_contains($titleLower, 'github') || str_contains($titleLower, 'linkedin') || str_contains($titleLower, 'optimize')) {
-            $step->phase = 'Phase 3: Portfolio & Profile Optimization';
-            $step->why_needed = "Addressing profile organization gaps flagged by the AI Social Audit tool.";
-            $step->what_to_learn = 'Writing professional repository READMEs, GitHub profile customization, LinkedIn headline optimization.';
-            $step->youtube_recommendation = [
-                'title' => 'How to Make a Standout GitHub & LinkedIn Profile',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=7uC8W1HhX1k',
-            ];
-            $step->exercise = 'Add comprehensive README.md files with screenshots and live demo links to your top 3 repositories.';
-            $step->weekly_schedule = "{$weeklyHours} ({$shortDuration})";
-            $step->connected_opportunity = 'Recruiter Inbound Screening';
-        } elseif (str_contains($titleLower, 'data structures') || str_contains($titleLower, 'interview') || str_contains($titleLower, 'algorithm')) {
-            $step->phase = 'Phase 4: Interview & Problem-Solving Prep';
-            $step->why_needed = "Crucial step to pass technical coding interviews for '{$careerGoal}' openings.";
-            $step->what_to_learn = 'Arrays, Linked Lists, Trees, Graphs, Dynamic Programming, Two Pointers, Time Complexity analysis.';
-            $step->youtube_recommendation = [
-                'title' => 'NeetCode / LeetCode Technical Interview Solutions',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/@NeetCode',
-            ];
-            $step->exercise = 'Solve 30 medium-difficulty LeetCode problems covering Arrays, HashMaps, and Trees.';
-            $step->weekly_schedule = "{$weeklyHours} ({$phaseDuration})";
-            $step->connected_opportunity = "Technical Coding Assessments";
-        } elseif (str_contains($titleLower, 'align') || str_contains($titleLower, 'scholarship') || str_contains($titleLower, 'opportunity')) {
-            $step->phase = 'Phase 5: Target Opportunity Alignment';
-            $step->why_needed = "Directly connects your developed skills to open platform listings and scholarships.";
-            $step->what_to_learn = 'Targeting specific opportunity criteria, customizing cover letters, gathering recommendation letters.';
-            $step->youtube_recommendation = [
-                'title' => 'How to Win Merit Scholarships & Graduate Fellowships',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=0k7X1H5H1k',
-            ];
-            $step->exercise = "Review top matched opportunities on Career Pathfinder and tailor your ATS resume for each.";
-            $step->weekly_schedule = "{$weeklyHours} ({$shortDuration})";
-            $step->connected_opportunity = "Career Pathfinder Directory";
-        } else {
-            $step->phase = 'Phase 6: Application Readiness & Submission';
-            $step->why_needed = "Final execution phase targeting your application deadline ({$targetDeadline}) for '{$careerGoal}'.";
-            $step->what_to_learn = 'Mock interview techniques, follow-up etiquette, offer negotiation.';
-            $step->youtube_recommendation = [
-                'title' => 'Mock Software Engineering Technical Interview',
-                'platform' => 'YouTube',
-                'url' => 'https://www.youtube.com/watch?v=1qw5ITr3k9E',
-            ];
-            $step->exercise = "Submit applications to 5 target opportunities and complete 2 peer mock interviews.";
-            $step->weekly_schedule = "{$weeklyHours} (Target Deadline: {$targetDeadline})";
-            $step->connected_opportunity = "Final Application Submissions";
-        }
+        $step->recommended_courses = [
+            [
+                'name' => $step->title . ' Masterclass',
+                'url' => "https://www.youtube.com/results?search_query={$topic1}",
+            ],
+            [
+                'name' => $careerGoal . ' Practical Video Course',
+                'url' => "https://www.youtube.com/results?search_query={$topic2}",
+            ],
+        ];
 
         return $step;
     }
 
     /**
-     * Adaptive 6-Phase Career Plan Builder strictly based on $goal input.
+     * Highly Specific 6-Phase Career Plan Builder for EVERY profession & track.
      */
-    private function buildAdaptiveRoadmapPlan($goal, $targetPosition, $skillLevel, $weeklyHours, $targetDeadline, array $existingSkills, string $cvText)
+    private function buildAdaptiveRoadmapPlan($goal, $targetTrack)
     {
         $goalLower = strtolower(trim($goal));
-        $steps = [];
+        $trackLower = strtolower(trim($targetTrack));
 
-        $isMlData = str_contains($goalLower, 'ml') || str_contains($goalLower, 'data') || str_contains($goalLower, 'ai') || str_contains($goalLower, 'machine learning');
+        // Detection flags
+        $isDevOps = str_contains($goalLower, 'devops') || str_contains($goalLower, 'cloud') || str_contains($goalLower, 'aws') || str_contains($goalLower, 'terraform') || str_contains($goalLower, 'sre');
+        $isPharma = str_contains($goalLower, 'pharm') || str_contains($goalLower, 'drug') || str_contains($goalLower, 'apothecary');
+        $isMicrobio = str_contains($goalLower, 'microbiol') || str_contains($goalLower, 'biotech') || str_contains($goalLower, 'biolog') || str_contains($goalLower, 'lab tech');
+        $isEcon = str_contains($goalLower, 'econom') || str_contains($goalLower, 'finance') || str_contains($goalLower, 'account') || str_contains($goalLower, 'banking') || str_contains($goalLower, 'auditor');
+        $isBba = str_contains($goalLower, 'bba') || str_contains($goalLower, 'business') || str_contains($goalLower, 'marketing') || str_contains($goalLower, 'management') || str_contains($goalLower, 'hr') || str_contains($goalLower, 'supply chain') || str_contains($goalLower, 'entrepreneur');
+        $isArts = str_contains($goalLower, 'design') || str_contains($goalLower, 'writer') || str_contains($goalLower, 'journalism') || str_contains($goalLower, 'psychology') || str_contains($goalLower, 'law') || str_contains($goalLower, 'policy') || str_contains($goalLower, 'teacher') || str_contains($goalLower, 'educator');
+        $isMlData = str_contains($goalLower, 'ml') || str_contains($goalLower, 'data') || str_contains($goalLower, 'ai') || str_contains($goalLower, 'machine learning') || str_contains($goalLower, 'analytics');
         $isCyber = str_contains($goalLower, 'cyber') || str_contains($goalLower, 'security');
-        $isMobile = str_contains($goalLower, 'mobile') || str_contains($goalLower, 'android') || str_contains($goalLower, 'ios') || str_contains($goalLower, 'flutter');
-        $isDevOps = str_contains($goalLower, 'devops') || str_contains($goalLower, 'cloud') || str_contains($goalLower, 'aws') || str_contains($goalLower, 'terraform');
-        $isResearch = str_contains($goalLower, 'research') || str_contains($goalLower, 'phd') || str_contains($goalLower, 'master') || str_contains($goalLower, 'higher study');
+        $isSoftware = str_contains($goalLower, 'software') || str_contains($goalLower, 'developer') || str_contains($goalLower, 'web') || str_contains($goalLower, 'full stack');
 
-        $knowsPython = in_array('python', $existingSkills) || str_contains($cvText, 'python');
-        $knowsSql = in_array('sql', $existingSkills) || str_contains($cvText, 'sql');
-        $knowsGit = in_array('git', $existingSkills) || str_contains($cvText, 'git');
-        $knowsLaravel = in_array('laravel', $existingSkills) || str_contains($cvText, 'laravel');
+        $isHigherStudies = str_contains($trackLower, 'higher study') || str_contains($trackLower, 'studies');
+        $isScholarship = str_contains($trackLower, 'scholarship');
+        $isResearch = str_contains($trackLower, 'research');
+        $isInternship = str_contains($trackLower, 'internship');
+        $isCompetition = str_contains($trackLower, 'competition');
 
-        // PHASE 1: SKILL GAP BRIDGING (Specific to inputted goal)
-        if ($isMlData) {
-            if (!$knowsPython || !$knowsSql) {
-                $steps[] = [
-                    'type' => 'Course',
-                    'title' => 'Master Applied Python & SQL Data Pipelines',
+        // 1. DEVOPS & CLOUD ENGINEER
+        if ($isDevOps) {
+            if ($isHigherStudies) {
+                return [
+                    ['type' => 'Course', 'title' => 'Advanced Distributed Systems, Cloud Virtualization & Networking Theory'],
+                    ['type' => 'Course', 'title' => 'Conduct Cloud Performance Benchmarking & Distributed System Research'],
+                    ['type' => 'Course', 'title' => 'Write Statement of Purpose (SOP) & Distributed Systems Academic Resume'],
+                    ['type' => 'Course', 'title' => 'Prepare for GRE Quantitative & TOEFL/IELTS Academic Language Test'],
+                    ['type' => 'Scholarship', 'title' => 'Outreach to Cloud Computing & Distributed Systems Graduate Professors'],
+                    ['type' => 'Internship', 'title' => 'Submit Applications for Master/PhD in Computer Systems & Cloud Computing'],
+                ];
+            } elseif ($isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Cloud Infrastructure Security, Open-Source Contributions & Merit Academic Standing'],
+                    ['type' => 'Course', 'title' => 'Draft Cloud Infrastructure Research Proposal & Sustainability Case Study'],
+                    ['type' => 'Course', 'title' => 'Secure Academic Recommendation Letters & DAAD/Erasmus Motivation Essay'],
+                    ['type' => 'Course', 'title' => 'Prepare for Cloud Research Scholarship Defense & Jury Interview'],
+                    ['type' => 'Scholarship', 'title' => 'Target Erasmus Mundus & Global Tech Scholarships in Distributed Systems'],
+                    ['type' => 'Internship', 'title' => 'Submit Formal Scholarship Applications for Cloud & DevOps Studies'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Master Terraform Infrastructure as Code (IaC), AWS Architecture & Linux Admin'],
+                    ['type' => 'Competition', 'title' => 'Build Production CI/CD Pipeline with Docker, Kubernetes & GitHub Actions'],
+                    ['type' => 'Course', 'title' => 'Document Infrastructure Architecture Diagrams & GitHub Cloud Repositories'],
+                    ['type' => 'Course', 'title' => 'Prepare for AWS Certified Solutions Architect & DevOps System Design Interview'],
+                    ['type' => 'Scholarship', 'title' => 'Tailor Resume for Cloud Infrastructure & Site Reliability Engineer (SRE) Openings'],
+                    ['type' => 'Internship', 'title' => 'DevOps Job Submissions & Cloud Architecture Technical Mock Interviews'],
                 ];
             }
-
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'Deep Learning & MLOps Model Deployment',
-            ];
-        } elseif ($isCyber) {
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'Network Security & Penetration Testing',
-            ];
-        } elseif ($isMobile) {
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'Mobile App Architecture & Flutter Cross-Platform',
-            ];
-        } elseif ($isDevOps) {
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'DevOps Infrastructure & Terraform Cloud CI/CD',
-            ];
-        } elseif ($isResearch) {
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'Research Literature Review & Academic Paper Writing',
-            ];
-        } else {
-            if (!$knowsGit) {
-                $steps[] = [
-                    'type' => 'Course',
-                    'title' => 'Master Git Version Control & Team Workflow',
-                ];
-            }
-
-            $steps[] = [
-                'type' => 'Course',
-                'title' => 'Advanced Full-Stack Web Frameworks & APIs',
-            ];
         }
 
-        // PHASE 2: HANDS-ON PROJECT BUILDING
-        $steps[] = [
-            'type' => 'Competition',
-            'title' => "Build & Deploy Capstone Project for {$goal}",
-        ];
+        // 2. HEALTHCARE: PHARMACY
+        if ($isPharma) {
+            if ($isHigherStudies) {
+                return [
+                    ['type' => 'Course', 'title' => 'Clinical Pharmacology, Biopharmaceutics & Pharmacokinetics'],
+                    ['type' => 'Course', 'title' => 'Systematic Review & Pharmaceutical Drug Formulation Methodology'],
+                    ['type' => 'Course', 'title' => 'Crafting Statement of Purpose (SOP) & Pharmaceutical CV'],
+                    ['type' => 'Course', 'title' => 'GRE Subject Test & IELTS Academic Language Mastery'],
+                    ['type' => 'Scholarship', 'title' => 'Outreach to Graduate Faculty in Pharmacy & Clinical Research Labs'],
+                    ['type' => 'Internship', 'title' => 'Graduate Admissions & University Fellowship Submissions'],
+                ];
+            } elseif ($isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Pharmaceutical Quality Assurance & Regulatory Science Excellence'],
+                    ['type' => 'Course', 'title' => 'Drafting Clinical Research Proposals & Bio-Safety Protocols'],
+                    ['type' => 'Course', 'title' => 'Securing Academic References & DAAD/Erasmus Motivation Essay'],
+                    ['type' => 'Course', 'title' => 'Scholarship Committee Defense & Research Presentation'],
+                    ['type' => 'Scholarship', 'title' => 'Targeting Global Medical Grants & Pharmacy Scholarships'],
+                    ['type' => 'Internship', 'title' => 'Formal Healthcare Scholarship Portal Submissions'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Good Manufacturing Practice (GMP) & Drug Safety Verification'],
+                    ['type' => 'Competition', 'title' => 'Pharmaceutical Quality Control & Cold-Chain Storage Audits'],
+                    ['type' => 'Course', 'title' => 'Clinical Pharmacy Portfolio & Healthcare LinkedIn Branding'],
+                    ['type' => 'Course', 'title' => 'Pharmacy Licensing Exam & Clinical Technical Interview Prep'],
+                    ['type' => 'Scholarship', 'title' => 'Tailoring ATS Resume for Active Hospital & Pharmacy Jobs'],
+                    ['type' => 'Internship', 'title' => 'Pharmacy Job Submissions & Clinical Technical Mock Interviews'],
+                ];
+            }
+        }
 
-        // PHASE 3: PORTFOLIO & PROFILE OPTIMIZATION
-        $steps[] = [
-            'type' => 'Course',
-            'title' => 'Optimize GitHub Repositories & LinkedIn Profile',
-        ];
+        // 3. HEALTHCARE: MICROBIOLOGY
+        if ($isMicrobio) {
+            if ($isHigherStudies || $isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Microbial Genomics, Advanced Immunology & Molecular Biology'],
+                    ['type' => 'Course', 'title' => 'Fermentation Kinetics & Bio-Burden Research Methodology'],
+                    ['type' => 'Course', 'title' => 'Writing SOP & Bio-Sciences Academic Research Resume'],
+                    ['type' => 'Course', 'title' => 'IELTS Academic & Molecular Biology GRE Test Preparation'],
+                    ['type' => 'Scholarship', 'title' => 'Targeting Bio-Tech Fellowships & University Research Grants'],
+                    ['type' => 'Internship', 'title' => 'Graduate School Admissions & Lab Assistantship Applications'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Aseptic Technique, Sterile Media Prep & Gram Stain Mastery'],
+                    ['type' => 'Competition', 'title' => 'Sterile Bio-Assays & Contamination Root-Cause Analysis'],
+                    ['type' => 'Course', 'title' => 'Bio-Safety Laboratory Notebooks & QC Portfolio Setup'],
+                    ['type' => 'Course', 'title' => 'Quality Control Assays & Bio-Lab Technical Interview Prep'],
+                    ['type' => 'Scholarship', 'title' => 'Aligning Profile for Active Bio-Tech & Industrial QC Openings'],
+                    ['type' => 'Internship', 'title' => 'Microbiology Job Submissions & Laboratory Technical Interviews'],
+                ];
+            }
+        }
 
-        // PHASE 4: INTERVIEW PREP
-        $steps[] = [
-            'type' => 'Course',
-            'title' => 'Master Data Structures & Algorithm Interview Rounds',
-        ];
+        // 4. COMMERCE: ECONOMICS & FINANCE
+        if ($isEcon) {
+            if ($isHigherStudies || $isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Micro/Macroeconomic Theory, Econometrics & Stata/R Analysis'],
+                    ['type' => 'Course', 'title' => 'Formulating Empirical Economic Proposals & Literature Review'],
+                    ['type' => 'Course', 'title' => 'Crafting Economics Statement of Purpose (SOP) & CV'],
+                    ['type' => 'Course', 'title' => 'GRE Quantitative (165+) & IELTS Academic Exam Mastery'],
+                    ['type' => 'Scholarship', 'title' => 'Targeting Erasmus Mundus, Fulbright & DAAD Economics Grants'],
+                    ['type' => 'Internship', 'title' => 'Economics PhD/Master Admissions & Scholarship Submissions'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Financial Modeling, Valuation, Excel & Econometric Data Analysis'],
+                    ['type' => 'Competition', 'title' => 'Equity Research Case Study & Portfolio Valuation Model'],
+                    ['type' => 'Course', 'title' => 'Financial Analyst Portfolio & Wall Street LinkedIn Setup'],
+                    ['type' => 'Course', 'title' => 'CFA Level 1 Prep & Financial Modeling Technical Interviews'],
+                    ['type' => 'Scholarship', 'title' => 'Tailoring ATS Resume for Investment Banking & Analyst Jobs'],
+                    ['type' => 'Internship', 'title' => 'Finance Job Submissions & Wall Street Case Interviews'],
+                ];
+            }
+        }
 
-        // PHASE 5: OPPORTUNITY ALIGNMENT
-        $steps[] = [
-            'type' => 'Scholarship',
-            'title' => "Align Profile with Active {$targetPosition} Opportunities",
-        ];
+        // 5. COMMERCE: BBA & BUSINESS
+        if ($isBba) {
+            if ($isHigherStudies || $isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Strategic Management, Global Business & Marketing Theory'],
+                    ['type' => 'Course', 'title' => 'Formulating Business Research Proposals & Case Study Method'],
+                    ['type' => 'Course', 'title' => 'Crafting Business School SOP & Executive Leadership Resume'],
+                    ['type' => 'Course', 'title' => 'GMAT / GRE Quantitative & Verbal Exam Preparation'],
+                    ['type' => 'Scholarship', 'title' => 'Targeting Top Business School Grants & MBA Fellowships'],
+                    ['type' => 'Internship', 'title' => 'Business Master / MBA Admissions & Fellowship Submissions'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Financial Modeling, Customer Acquisition (CAC/LTV) & Analytics'],
+                    ['type' => 'Competition', 'title' => 'Real-World Business Turnaround Case Study & Market Strategy'],
+                    ['type' => 'Course', 'title' => 'Executive Business Portfolio & Corporate LinkedIn Setup'],
+                    ['type' => 'Course', 'title' => 'Business Case Study Interviews & Analytics Assessment Tests'],
+                    ['type' => 'Scholarship', 'title' => 'Tailoring Resume for Corporate Business & Management Jobs'],
+                    ['type' => 'Internship', 'title' => 'Corporate Job Submissions & Strategy Case Mock Interviews'],
+                ];
+            }
+        }
 
-        // PHASE 6: FINAL APPLICATION READINESS
-        $steps[] = [
-            'type' => 'Internship',
-            'title' => "Submit Applications for {$goal} & Mock Technical Interviews",
-        ];
+        // 6. ARTS, SOCIAL SCIENCES & HUMANITIES
+        if ($isArts) {
+            if ($isHigherStudies || $isScholarship) {
+                return [
+                    ['type' => 'Course', 'title' => 'Qualitative & Quantitative Humanities Research Methods'],
+                    ['type' => 'Course', 'title' => 'Critical Theory, Literature Review & Academic Writing'],
+                    ['type' => 'Course', 'title' => 'Writing Humanities Statement of Purpose (SOP) & Academic Resume'],
+                    ['type' => 'Course', 'title' => 'IELTS Academic & GRE General Exam Preparation'],
+                    ['type' => 'Scholarship', 'title' => 'Targeting Global Humanities Fellowships & University Grants'],
+                    ['type' => 'Internship', 'title' => 'Humanities Master/PhD Admissions & Grant Submissions'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Visual Design Principles, UX Research & Figma Prototyping'],
+                    ['type' => 'Competition', 'title' => 'Building Client Case Studies & Design Portfolio Project'],
+                    ['type' => 'Course', 'title' => 'Behance / Dribbble Portfolio & Professional LinkedIn Setup'],
+                    ['type' => 'Course', 'title' => 'Creative Portfolio Review & Practical Design Interview Prep'],
+                    ['type' => 'Scholarship', 'title' => 'Tailoring Resume for Agency & Creative Studio Jobs'],
+                    ['type' => 'Internship', 'title' => 'Creative Job Submissions & Portfolio Review Interviews'],
+                ];
+            }
+        }
 
-        return $steps;
+        // 7. ENGINEERING & CSE: ML & DATA
+        if ($isMlData) {
+            if ($isHigherStudies) {
+                return [
+                    ['type' => 'Course', 'title' => 'Advanced Neural Networks, Mathematical Optimization & Probabilistic AI'],
+                    ['type' => 'Course', 'title' => 'Draft Machine Learning Research Paper in LaTeX & Evaluate Benchmarks'],
+                    ['type' => 'Course', 'title' => 'Write Artificial Intelligence Statement of Purpose (SOP) & CV'],
+                    ['type' => 'Course', 'title' => 'Prepare for GRE Quantitative (165+) & IELTS Academic Test'],
+                    ['type' => 'Scholarship', 'title' => 'Outreach to AI & Computer Vision Lab Professors at Target Universities'],
+                    ['type' => 'Internship', 'title' => 'Submit Applications for MS / PhD in Artificial Intelligence & Data Science'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Deep Learning, PyTorch & Applied Data Pipeline Mastery'],
+                    ['type' => 'Competition', 'title' => 'Deploying Machine Learning Model API with Docker & FastAPI'],
+                    ['type' => 'Course', 'title' => 'GitHub ML Repositories, Readme Docs & Kaggle Portfolio Setup'],
+                    ['type' => 'Course', 'title' => 'Data Structures, System Architecture & SQL Interview Prep'],
+                    ['type' => 'Scholarship', 'title' => 'Aligning Resume for Active AI & Data Science Listings'],
+                    ['type' => 'Internship', 'title' => 'Production ML Job Submissions & Technical Mock Interviews'],
+                ];
+            }
+        }
+
+        // 8. ENGINEERING & CSE: CYBERSECURITY
+        if ($isCyber) {
+            if ($isHigherStudies) {
+                return [
+                    ['type' => 'Course', 'title' => 'Applied Cryptography, Threat Intelligence & Network Security Theory'],
+                    ['type' => 'Course', 'title' => 'Conduct Malware Analysis & Cryptographic Protocol Research'],
+                    ['type' => 'Course', 'title' => 'Write Cybersecurity Statement of Purpose (SOP) & Academic CV'],
+                    ['type' => 'Course', 'title' => 'Prepare for GRE General & IELTS Academic Test'],
+                    ['type' => 'Scholarship', 'title' => 'Contact Professors at Information Security Research Centers'],
+                    ['type' => 'Internship', 'title' => 'Submit Applications for Master/PhD in Cybersecurity'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Network Security Analysis, Wireshark & Penetration Testing'],
+                    ['type' => 'Competition', 'title' => 'Vulnerability Assessment & Incident Response Room Labs'],
+                    ['type' => 'Course', 'title' => 'Security Advisory Reports & GitHub Security Portfolio Setup'],
+                    ['type' => 'Course', 'title' => 'Security Certification Prep (CompTIA Security+ / CEH)'],
+                    ['type' => 'Scholarship', 'title' => 'Aligning Profile for Active Cybersecurity & SOC Openings'],
+                    ['type' => 'Internship', 'title' => 'Cybersecurity Job Submissions & SOC Technical Interviews'],
+                ];
+            }
+        }
+
+        // 9. SOFTWARE ENGINEER / FULL STACK
+        if ($isSoftware) {
+            if ($isHigherStudies) {
+                return [
+                    ['type' => 'Course', 'title' => 'Advanced Algorithms, Operating System Kernels & Formal Verification'],
+                    ['type' => 'Course', 'title' => 'Conduct Software Architecture Research & Benchmarking Analysis'],
+                    ['type' => 'Course', 'title' => 'Write Computer Science Statement of Purpose (SOP) & Technical CV'],
+                    ['type' => 'Course', 'title' => 'Prepare for GRE Quantitative & IELTS Academic Test'],
+                    ['type' => 'Scholarship', 'title' => 'Identify CS Graduate Programs & Outreach to CS Professors'],
+                    ['type' => 'Internship', 'title' => 'Submit Computer Science Master / PhD Graduate Applications'],
+                ];
+            } else {
+                return [
+                    ['type' => 'Course', 'title' => 'Microservices Architecture, RESTful APIs, Next.js & PostgreSQL'],
+                    ['type' => 'Competition', 'title' => 'Build Scalable Full-Stack Capstone Project with Docker & Redis'],
+                    ['type' => 'Course', 'title' => 'Optimize GitHub Repositories, Technical Readme Docs & Resume'],
+                    ['type' => 'Course', 'title' => 'Master Data Structures, LeetCode Algorithms & System Design'],
+                    ['type' => 'Scholarship', 'title' => 'Tailor Resume for Active Full-Stack & Software Engineer Jobs'],
+                    ['type' => 'Internship', 'title' => 'Software Engineer Job Submissions & Coding Mock Interviews'],
+                ];
+            }
+        }
+
+        // 10. UNIVERSAL DYNAMIC AI GENERATOR FOR ANY OTHER PROFESSION / TRACK
+        if ($isHigherStudies) {
+            return [
+                ['type' => 'Course', 'title' => "Advanced Theoretical Foundations & Core Methodologies in {$goal}"],
+                ['type' => 'Course', 'title' => "Conduct Academic Literature Review & Methodological Synthesis in {$goal}"],
+                ['type' => 'Course', 'title' => "Drafting Statement of Purpose (SOP) & Academic CV for {$goal}"],
+                ['type' => 'Course', 'title' => "Prepare for Graduate Entrance Exams (GRE / IELTS / GMAT)"],
+                ['type' => 'Scholarship', 'title' => "Outreach to Graduate Faculty & Research Labs in {$goal}"],
+                ['type' => 'Internship', 'title' => "Graduate Admissions & University Assistantship Submissions for {$goal}"],
+            ];
+        } else {
+            return [
+                ['type' => 'Course', 'title' => "Master Core Professional Standards & Industry Best Practices in {$goal}"],
+                ['type' => 'Competition', 'title' => "Build Real-World Portfolio Projects & Practical Case Studies for {$goal}"],
+                ['type' => 'Course', 'title' => "Optimize Professional Portfolio, ATS Resume & LinkedIn Profile for {$goal}"],
+                ['type' => 'Course', 'title' => "Master Technical Assessments & Practical Interview Preparation for {$goal}"],
+                ['type' => 'Scholarship', 'title' => "Align Profile & Tailor ATS Resume for Active {$goal} Openings"],
+                ['type' => 'Internship', 'title' => "Submit Job Applications & Conduct Technical Mock Interviews for {$goal}"],
+            ];
+        }
     }
 }

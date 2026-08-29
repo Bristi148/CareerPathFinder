@@ -8,7 +8,7 @@
         <div>
             <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Smart CV Builder & Parser</h1>
             <p class="mt-1 text-slate-600 text-sm">
-                Create a high-impact, ATS-friendly CV by auto-filling your profile or parsing raw resume text.
+              
             </p>
         </div>
         @if(session('success'))
@@ -25,14 +25,14 @@
             :class="activeTab === 'builder' ? 'border-indigo-600 text-indigo-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
             class="pb-3 border-b-2 text-sm font-medium transition-colors flex items-center gap-2"
         >
-            <span>📝</span> Convenient CV Builder
+            <span>Convenient CV Builder</span>
         </button>
         <button 
             @click="activeTab = 'parser'"
             :class="activeTab === 'parser' ? 'border-indigo-600 text-indigo-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
             class="pb-3 border-b-2 text-sm font-medium transition-colors flex items-center gap-2"
         >
-            <span>✨</span> Raw Text CV Parser
+            <span>Raw Text CV Parser</span>
         </button>
     </div>
 
@@ -52,7 +52,7 @@
             <!-- Section 1: Contact Info -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span>👤</span> Contact & Professional Links
+                    Contact & Professional Links
                 </h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -73,7 +73,7 @@
             <!-- Section 2: Summary & Skills -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span>🎯</span> Summary & Technical Skills
+                    Summary & Technical Skills
                 </h3>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Professional Summary</label>
@@ -88,7 +88,7 @@
             <!-- Section 3: Education & Experience -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span>🎓</span> Education & Work Experience
+                    Education & Work Experience
                 </h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -105,7 +105,7 @@
             <!-- Section 4: Projects & Certifications -->
             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                    <span>🚀</span> Key Projects & Certifications
+                    Key Projects & Certifications
                 </h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -122,7 +122,7 @@
             <!-- Action Button -->
             <div class="flex justify-end">
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg transition-all text-sm flex items-center gap-2">
-                    <span>📄</span> Generate & Preview ATS CV
+                    Generate & Preview ATS CV
                 </button>
             </div>
         </form>
@@ -140,17 +140,12 @@
         <form action="{{ route('cv-builder.parseText') }}" method="POST" class="space-y-4">
             @csrf
             <div>
-                <textarea 
-                    name="raw_cv_text" 
-                    rows="10" 
-                    required 
-                    placeholder="Paste your unformatted CV text, LinkedIn profile text, or bio here..."
-                    class="w-full rounded-xl border border-slate-300 p-4 text-sm font-mono text-slate-800 focus:ring-2 focus:ring-indigo-600 outline-none"
-                ></textarea>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Paste Raw CV / Resume Text</label>
+                <textarea name="raw_cv_text" rows="10" required class="w-full rounded-xl border border-slate-300 p-4 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="Paste your full CV or resume text here..."></textarea>
             </div>
             <div class="flex justify-end">
-                <button type="submit" class="bg-slate-900 hover:bg-black text-white font-bold px-6 py-3 rounded-xl shadow-md text-sm transition-all flex items-center gap-2">
-                    <span>⚡</span> Parse & Auto-Fill Fields
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md transition-all">
+                    Parse Text & Populate Builder
                 </button>
             </div>
         </form>

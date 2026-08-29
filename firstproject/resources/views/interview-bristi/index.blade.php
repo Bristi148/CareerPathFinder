@@ -7,10 +7,10 @@
     <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-6">
         <div>
             <h1 class="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>🎙️</span> AI Interviewer Chatbot
+                AI Interviewer Chatbot
             </h1>
             <p class="mt-1 text-slate-600 text-sm">
-                Practice real-time role-tailored technical, behavioral, and HR interviews for ANY field (BBA, Microbiology, Pharmacy, Tech, Finance, etc.).
+                Practice real-time role-tailored technical, behavioral, and HR interviews.
             </p>
         </div>
         @if(session('success'))
@@ -20,18 +20,18 @@
         @endif
         @if(session('error'))
             <div class="mt-4 md:mt-0 bg-rose-50 text-rose-700 px-4 py-2 rounded-xl text-sm font-medium border border-rose-200 shadow-sm">
-                ⚠️ {{ session('error') }}
+                {{ session('error') }}
             </div>
         @endif
     </div>
 
     @if(!$sessionData)
-        <!-- STATE A: INTERVIEW SETUP FORM (Free-text input for ANY role) -->
+        <!-- STATE A: INTERVIEW SETUP FORM -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                        <span>⚙️</span> Setup Your AI Practice Interview
+                        Setup Your AI Practice Interview
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
                         Type ANY target job role or career track (BBA, Microbiology, Pharmacy, Software Engineer, Quality Assurance, etc.).
@@ -78,7 +78,7 @@
                 @if($profile && $profile->skills->isNotEmpty())
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
                         <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>🛠️</span> Tailoring Questions to Your Profile Skills:
+                            Tailoring Questions to Your Profile Skills:
                         </h4>
                         <div class="flex flex-wrap gap-1.5">
                             @foreach($profile->skills as $sk)
@@ -90,7 +90,7 @@
 
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3.5 rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
-                        <span>🎙️</span> Start AI Practice Interview
+                        Start AI Practice Interview
                     </button>
                 </div>
             </form>
@@ -166,7 +166,7 @@
                                         <span class="bg-white px-2 py-0.5 rounded border border-emerald-200 font-semibold text-emerald-900">Confidence: {{ $item['scores']['confidence'] }}%</span>
                                     </div>
                                 </div>
-                                <p class="text-emerald-900">💡 <strong>Feedback:</strong> {{ $item['feedback'] }}</p>
+                                <p class="text-emerald-900"><strong>Feedback:</strong> {{ $item['feedback'] }}</p>
                             </div>
                         </div>
                     @endforeach
@@ -212,7 +212,7 @@
                     <div class="flex items-center justify-between pt-2">
                         <span class="text-xs text-slate-400">Pressing submit will trigger instant AI rubric evaluation</span>
                         <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
-                            <span>💬</span> Submit Answer & Next Question
+                            Submit Answer & Next Question
                         </button>
                     </div>
                 </form>
@@ -251,7 +251,7 @@
                 <!-- Strengths -->
                 <div class="bg-emerald-50/80 border border-emerald-200 p-5 rounded-2xl space-y-3">
                     <h4 class="font-bold text-emerald-950 text-sm flex items-center gap-2">
-                        <span>✓</span> Key Interview Strengths
+                        ✓ Key Interview Strengths
                     </h4>
                     <ul class="space-y-2 text-emerald-900">
                         @foreach($report['strengths'] as $st)
@@ -266,7 +266,7 @@
                 <!-- Recommended Practice Topics -->
                 <div class="bg-indigo-50/80 border border-indigo-200 p-5 rounded-2xl space-y-3">
                     <h4 class="font-bold text-indigo-950 text-sm flex items-center gap-2">
-                        <span>🎯</span> Topics to Practice More
+                        Topics to Practice More
                     </h4>
                     <ul class="space-y-2 text-indigo-900">
                         @foreach($report['practice_topics'] as $tp)
@@ -308,7 +308,7 @@
                             </div>
 
                             <div class="space-y-1 bg-indigo-50 p-3.5 rounded-xl border border-indigo-100 text-indigo-900">
-                                <p class="font-bold text-indigo-950">💡 Model Answer Key & Guidance:</p>
+                                <p class="font-bold text-indigo-950">Model Answer Key & Guidance:</p>
                                 <p class="text-indigo-800 leading-relaxed">{{ $item['model_answer'] }}</p>
                             </div>
                         </div>
@@ -321,7 +321,7 @@
                 <form action="{{ route('interview-bristi.reset') }}" method="POST">
                     @csrf
                     <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-8 py-3.5 rounded-xl text-sm shadow-md transition-all flex items-center gap-2">
-                        <span>🔄</span> Start Another AI Practice Interview
+                        Start Another AI Practice Interview
                     </button>
                 </form>
             </div>

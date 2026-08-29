@@ -8,12 +8,12 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <p class="text-indigo-300 text-xs font-bold uppercase tracking-widest mb-1">Student Career Portal</p>
-                <h1 class="text-3xl font-extrabold tracking-tight">Welcome back, {{ auth()->user()->name }} 👋</h1>
-                <p class="text-slate-300 text-xs mt-1">Here is your real-time academic and career readiness overview.</p>
+                <h1 class="text-3xl font-extrabold tracking-tight">Welcome back, {{ auth()->user()->name }}</h1>
+                <p class="text-slate-300 text-xs mt-1"></p>
             </div>
             <a href="{{ route('profile.edit') }}"
                class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-5 py-2.5 rounded-xl border border-white/20 transition-all backdrop-blur-sm shadow-sm">
-                <span>✏️</span> Edit Profile Information
+                <span>Edit Profile Information</span>
             </a>
         </div>
 
@@ -41,8 +41,8 @@
                 </h3>
                 <p class="text-xs text-slate-400 mt-1">{{ $profile->educations ? $profile->educations->count() : 0 }} Education entry(ies)</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xl">
-                🎓
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs uppercase">
+                GPA
             </div>
         </div>
 
@@ -55,8 +55,8 @@
                 </h3>
                 <p class="text-xs text-slate-400 mt-1">Technical & core competencies</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-xl">
-                ⚡
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-xs uppercase">
+                Skills
             </div>
         </div>
 
@@ -69,8 +69,8 @@
                 </h3>
                 <p class="text-xs text-slate-400 mt-1">Industry experiences logged</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl">
-                💼
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs uppercase">
+                Exp
             </div>
         </div>
 
@@ -80,7 +80,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>🎯</span> Target Career Goal & Languages
+                Target Career Goal & Languages
             </h2>
             <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Update Goal &rarr;</a>
         </div>
@@ -89,7 +89,7 @@
                 <p class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Career Objective</p>
                 <p class="text-base font-semibold text-slate-900">{{ $profile->career_goal }}</p>
                 @if($profile->language_proficiency)
-                    <p class="text-xs text-slate-500 mt-1">🌐 Languages: <span class="font-medium text-slate-700">{{ $profile->language_proficiency }}</span></p>
+                    <p class="text-xs text-slate-500 mt-1">Languages: <span class="font-medium text-slate-700">{{ $profile->language_proficiency }}</span></p>
                 @endif
             </div>
         @else
@@ -107,7 +107,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <span>🎓</span> Education Overview
+                    Education Overview
                 </h2>
                 <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Entry</a>
             </div>
@@ -135,7 +135,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <span>💼</span> Work & Internship History
+                    Work & Internship History
                 </h2>
                 <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-indigo-600 hover:underline">+ Add Entry</a>
             </div>
@@ -186,12 +186,13 @@
             <!-- AI CV Builder -->
             <a href="{{ route('cv-builder.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl text-lg font-bold">📄</span>
+                    <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </span>
                     <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Ready</span>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI CV Builder & Parser</h3>
-                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Auto-fill CV or parse text into ATS format.</p>
                 </div>
                 <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     <span>Launch</span> &rarr;
@@ -201,12 +202,13 @@
             <!-- AI Profile Analyzer -->
             <a href="{{ route('profile-analyzer-bristi.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <span class="p-2.5 bg-blue-50 text-blue-600 rounded-xl text-lg font-bold">📊</span>
+                    <span class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    </span>
                     <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI Profile Analyzer</h3>
-                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Step-by-step criteria & job matcher.</p>
                 </div>
                 <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     <span>Analyze</span> &rarr;
@@ -216,12 +218,13 @@
             <!-- Career Roadmap Generator -->
             <a href="{{ route('roadmap-bristi.show') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <span class="p-2.5 bg-purple-50 text-purple-600 rounded-xl text-lg font-bold">🗺️</span>
+                    <span class="p-2.5 bg-purple-50 text-purple-600 rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                    </span>
                     <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Career Roadmap Generator</h3>
-                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">6-phase milestone journey & timeline.</p>
                 </div>
                 <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     <span>View Roadmap</span> &rarr;
@@ -231,12 +234,13 @@
             <!-- AI Interviewer Chatbot -->
             <a href="{{ route('interview-bristi.index') }}" class="group bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <span class="p-2.5 bg-rose-50 text-rose-600 rounded-xl text-lg font-bold">🎙️</span>
+                    <span class="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 016 0v6a3 3 0 01-3 3z"/></svg>
+                    </span>
                     <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">New AI</span>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI Interviewer Chatbot</h3>
-                    <p class="text-[11px] text-slate-500 mt-1 leading-normal">Practice technical & HR interview rounds.</p>
                 </div>
                 <div class="text-[11px] font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     <span>Start Practice</span> &rarr;

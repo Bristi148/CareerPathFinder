@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
  * AI Interviewer Chatbot Controller — owned by Bristi.
  *
  * Provides:
- * 1. Role-tailored, randomized mock interview questions for ALL fields (Pharmacy, Microbiology, BBA, Tech, Healthcare, etc.).
+ * 1. Advanced, role-tailored, randomized mock interview questions for ALL fields (Pharmacy, Microbiology, BBA, CS, ML, Cyber, Arts, Finance, etc.).
  * 2. Real-time answer evaluation on Relevance, Clarity, Completeness, and Confidence.
  * 3. Question-by-question model answers and constructive feedback.
  * 4. Final interview evaluation report (Overall Score, Strengths, Weaknesses, Practice Topics).
@@ -71,7 +71,7 @@ class InterviewController_Bristi extends Controller
 
         session(['interview_session' => $interviewSession]);
 
-        return redirect()->route('interview-bristi.index')->with('success', "Fresh mock interview started for '{$role}' ({$difficulty})!");
+        return redirect()->route('interview-bristi.index')->with('success', "Advanced mock interview started for '{$role}' ({$difficulty})!");
     }
 
     /**
@@ -145,9 +145,10 @@ class InterviewController_Bristi extends Controller
         $isPharma = str_contains($roleLower, 'pharm') || str_contains($roleLower, 'drug') || str_contains($roleLower, 'apothecary') || str_contains($roleLower, 'clinical pharmacy');
         $isMicrobio = str_contains($roleLower, 'microbiol') || str_contains($roleLower, 'biotech') || str_contains($roleLower, 'biolog') || str_contains($roleLower, 'lab tech') || str_contains($roleLower, 'quality control');
         $isBba = str_contains($roleLower, 'bba') || str_contains($roleLower, 'business') || str_contains($roleLower, 'marketing') || str_contains($roleLower, 'finance') || str_contains($roleLower, 'accounting') || str_contains($roleLower, 'management') || str_contains($roleLower, 'hr') || str_contains($roleLower, 'sales');
-        $isData = str_contains($roleLower, 'data analyst') || str_contains($roleLower, 'data scientist') || str_contains($roleLower, 'analytics');
+        $isData = str_contains($roleLower, 'data analyst') || str_contains($roleLower, 'data scientist') || str_contains($roleLower, 'analytics') || str_contains($roleLower, 'ml') || str_contains($roleLower, 'ai');
         $isCyber = str_contains($roleLower, 'cyber') || str_contains($roleLower, 'security');
         $isTech = str_contains($roleLower, 'software') || str_contains($roleLower, 'developer') || str_contains($roleLower, 'programmer') || str_contains($roleLower, 'full stack') || str_contains($roleLower, 'web') || str_contains($roleLower, 'coder');
+        $isArts = str_contains($roleLower, 'design') || str_contains($roleLower, 'writer') || str_contains($roleLower, 'journalism') || str_contains($roleLower, 'psychology') || str_contains($roleLower, 'law') || str_contains($roleLower, 'policy') || str_contains($roleLower, 'teacher');
 
         if ($isPharma) {
             $largePool = [
@@ -167,7 +168,12 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Cold chain storage (2-8°C)', 'FIFO inventory management', 'Quarantine expired stock', 'Regulatory compliance audits'],
                 ],
                 [
-                    'type' => 'Patient Counseling',
+                    'type' => 'Pharmacokinetics & Bioavailability',
+                    'text' => "Explain the concepts of Area Under the Curve (AUC), Drug Half-Life (t1/2), and First-Pass Metabolism, and how they influence dosage regimen design for a {$role}.",
+                    'key_points' => ['AUC reflects total drug exposure', 'Half-life determines dosing interval', 'First-pass metabolism reduces oral bioavailability'],
+                ],
+                [
+                    'type' => 'Patient Consultation & Compliance',
                     'text' => "Describe how you communicate complex medication instructions, potential side effects, and adherence guidance to a patient who is anxious or non-compliant.",
                     'key_points' => ['Empathy & active listening', 'Clear non-jargon language', 'Verifying patient understanding', 'Written prescription guides'],
                 ],
@@ -177,12 +183,12 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Yellow card / ADR reporting', 'Patient evaluation', 'Escalating to regulatory authorities', 'Reviewing safety signals'],
                 ],
                 [
-                    'type' => 'Compounding & Formulation',
+                    'type' => 'Compounding & Cleanroom Protocol',
                     'text' => "Can you walk me through the sterile compounding protocols and cleanroom sterilization procedures used when preparing parenteral medications?",
                     'key_points' => ['Laminar flow hoods', 'Sterile filtration', 'Aseptic technique', 'BUD (Beyond-Use Date) determination'],
                 ],
                 [
-                    'type' => 'Ethics & Legal Compliance',
+                    'type' => 'Controlled Substance Compliance',
                     'text' => "How do you handle controlled substance dispensing regulations and prevent prescription fraud or diversion in a {$role} environment?",
                     'key_points' => ['Controlled substance register', 'ID verification', 'State/Federal compliance', 'Secure storage vaults'],
                 ],
@@ -210,19 +216,24 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Instrument calibration', 'Optical density measurement', 'DNA/RNA amplification', 'Sample preservation'],
                 ],
                 [
+                    'type' => 'Molecular Diagnostics & PCR',
+                    'text' => "How does Real-Time Quantitative PCR (qPCR) differ from conventional PCR, and how do you design primers to avoid non-specific binding?",
+                    'key_points' => ['Fluorescent probe quantification', 'Melting curve analysis', 'Primer GC content (40-60%)', 'Avoiding primer dimers'],
+                ],
+                [
                     'type' => 'Fermentation & Industrial Bio',
                     'text' => "How do you monitor biomass growth kinetics, pH levels, and dissolved oxygen in bioreactor fermentations for industrial microbiology products?",
                     'key_points' => ['Exponential growth phase', 'Dissolved oxygen control', 'Nutrient feeds', 'Downstream purification'],
                 ],
                 [
-                    'type' => 'Safety & Compliance',
-                    'text' => "Tell me about a time you adhered to biosafety protocols (BSL-1/BSL-2) or handled hazardous biological samples safely under lab guidelines.",
-                    'key_points' => ['PPE compliance', 'Biohazard waste disposal', 'Chemical & pathogen containment', 'Incident reporting'],
+                    'type' => 'Pathogen Identification Assays',
+                    'text' => "What biochemical tests (e.g., Catalase, Oxidase, Coagulase, IMViC) do you use to differentiate pathogenic bacteria in diagnostic assays?",
+                    'key_points' => ['Differential media', 'Enzymatic reaction testing', 'Diagnostic flowcharts', 'Morphological observations'],
                 ],
                 [
-                    'type' => 'Pathogen Identification',
-                    'text' => "What biochemical tests (e.g., Catalase, Oxidase, Coagulase) do you use to differentiate pathogenic bacteria in diagnostic assays?",
-                    'key_points' => ['Differential media', 'Enzymatic reaction testing', 'Diagnostic flowcharts', 'Morphological observations'],
+                    'type' => 'Safety & Biosafety Levels',
+                    'text' => "Tell me about a time you adhered to biosafety protocols (BSL-1/BSL-2) or handled hazardous biological samples safely under lab guidelines.",
+                    'key_points' => ['PPE compliance', 'Biohazard waste disposal', 'Chemical & pathogen containment', 'Incident reporting'],
                 ],
                 [
                     'type' => 'HR & Career Motivation',
@@ -230,50 +241,12 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Scientific rigor', 'Passion for microbiology & research', 'Precision and analytical thinking'],
                 ],
             ];
-        } elseif ($isBba) {
-            $largePool = [
-                [
-                    'type' => 'Business Strategy & Finance',
-                    'text' => "How do you evaluate market positioning, Customer Acquisition Cost (CAC), and Return on Investment (ROI) when developing a business plan for {$role}?",
-                    'key_points' => ['Financial break-even metrics', 'LTV to CAC ratio', 'SWOT & PESTEL analysis', 'Revenue forecasting'],
-                ],
-                [
-                    'type' => 'Practical Case Study',
-                    'text' => "Suppose sales volume or customer engagement drops by 15% in a quarter. What key metrics and operational data would you inspect first to formulate a turnaround strategy?",
-                    'key_points' => ['Customer churn analysis', 'Competitor pricing benchmarking', 'Sales funnel conversion rates', 'Operational efficiency'],
-                ],
-                [
-                    'type' => 'Leadership & Teamwork',
-                    'text' => "Describe a situation where you led a business project or proposal with conflicting priorities between marketing, finance, and operations teams.",
-                    'key_points' => ['Cross-functional stakeholder alignment', 'Conflict resolution', 'Data-driven compromise', 'Project deadline execution'],
-                ],
-                [
-                    'type' => 'Marketing & Consumer Behavior',
-                    'text' => "How do you design a targeted digital marketing campaign or market research study to identify customer sentiment and increase brand awareness?",
-                    'key_points' => ['Target audience segmentation', 'A/B message testing', 'Omnichannel strategy', 'Analytics tracking'],
-                ],
-                [
-                    'type' => 'Financial Modeling',
-                    'text' => "Can you explain how net present value (NPV) and internal rate of return (IRR) influence capital budgeting decisions in business operations?",
-                    'key_points' => ['Discount rate selection', 'Future cashflow estimation', 'Risk adjustment', 'Investment payback period'],
-                ],
-                [
-                    'type' => 'Performance KPIs',
-                    'text' => "What key performance indicators (KPIs) are most critical for measuring success in {$role}, and how do you track them?",
-                    'key_points' => ['Conversion rate', 'Net Promoter Score (NPS)', 'Profit margin', 'Operational throughput'],
-                ],
-                [
-                    'type' => 'HR & Career Motivation',
-                    'text' => "Why are you pursuing a career in {$role}, and how do your academic training and skills ({$skillsStr}) position you for business leadership?",
-                    'key_points' => ['Strategic business vision', 'Analytical & leadership skills', 'Adaptability and communication'],
-                ],
-            ];
         } elseif ($isData) {
             $largePool = [
                 [
-                    'type' => 'Technical Data Analysis',
-                    'text' => "Can you explain the difference between INNER JOIN, LEFT JOIN, and FULL OUTER JOIN in SQL, and when you would use each for data analysis?",
-                    'key_points' => ['INNER JOIN matches keys in both tables', 'LEFT JOIN keeps all rows from left table', 'FULL OUTER JOIN includes all records'],
+                    'type' => 'Technical Data & SQL',
+                    'text' => "Can you explain the difference between INNER JOIN, LEFT JOIN, and FULL OUTER JOIN in SQL, and when you would use Window Functions like ROW_NUMBER()?",
+                    'key_points' => ['INNER JOIN matches keys in both tables', 'LEFT JOIN keeps all rows from left table', 'Window functions evaluate partition rows without collapsing'],
                 ],
                 [
                     'type' => 'Practical Problem-Solving',
@@ -281,9 +254,14 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Mean/Median imputation', 'Forward/Backward fill', 'Dropping rows if MCAR', 'Domain knowledge considerations'],
                 ],
                 [
-                    'type' => 'Stakeholder Communication',
-                    'text' => "Describe a time when you presented data insights or visualizations to a non-technical stakeholder who disagreed with your findings.",
-                    'key_points' => ['Clear storytelling', 'Simplifying complex charts', 'Active listening', 'Data-driven persuasion'],
+                    'type' => 'Machine Learning & Overfitting',
+                    'text' => "How do you detect Overfitting in a Machine Learning model, and what regularization techniques (L1 Lasso, L2 Ridge, Dropout) would you apply to resolve it?",
+                    'key_points' => ['High training accuracy vs low test accuracy', 'L1 Lasso zeroing weights', 'L2 Ridge shrinking weights', 'Dropout randomly deactivating neurons'],
+                ],
+                [
+                    'type' => 'Deep Learning & Transformers',
+                    'text' => "Can you explain the Self-Attention mechanism in Transformer neural networks and why it outperforms traditional Recurrent Neural Networks (RNNs) for sequential data?",
+                    'key_points' => ['Query, Key, Value matrix computation', 'Parallel processing vs sequential RNN bottleneck', 'Long-range dependency capture'],
                 ],
                 [
                     'type' => 'A/B Testing & Hypothesis',
@@ -291,21 +269,21 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Null vs Alternative hypothesis', 'Sample size estimation', 'P-value threshold (alpha=0.05)', 'Statistical power'],
                 ],
                 [
-                    'type' => 'Statistical Fundamentals',
-                    'text' => "What is the difference between Correlation and Causation, and how do you ensure your analytical conclusions do not confuse the two?",
-                    'key_points' => ['Correlation measures linear association', 'Causation implies cause-and-effect', 'Controlled experiments / A/B testing'],
+                    'type' => 'Stakeholder Communication',
+                    'text' => "Describe a time when you presented data insights or visualizations to a non-technical stakeholder who disagreed with your findings.",
+                    'key_points' => ['Clear storytelling', 'Simplifying complex charts', 'Active listening', 'Data-driven persuasion'],
                 ],
                 [
                     'type' => 'HR & Career Motivation',
                     'text' => "Why are you interested in working as a {$role}, and how do your skills in {$skillsStr} make you a strong candidate?",
-                    'key_points' => ['Passion for data analytics', 'Relevance of candidate skills', 'Career alignment'],
+                    'key_points' => ['Passion for data analytics & AI', 'Relevance of candidate skills', 'Career alignment'],
                 ],
             ];
         } elseif ($isCyber) {
             $largePool = [
                 [
                     'type' => 'Cybersecurity Technical',
-                    'text' => "Can you explain the CIA Triad in Cybersecurity and provide a practical example of how you protect each pillar?",
+                    'text' => "Can you explain the CIA Triad in Cybersecurity and provide a practical example of how you protect each pillar in an enterprise network?",
                     'key_points' => ['Confidentiality (Encryption)', 'Integrity (Hashing/Digital Signatures)', 'Availability (Redundancy/DDoS protection)'],
                 ],
                 [
@@ -314,14 +292,19 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Revoke session tokens', 'Reset password', 'Isolate affected device', 'Inspect auth logs for suspicious activity'],
                 ],
                 [
-                    'type' => 'Network Protocols & Firewalls',
+                    'type' => 'Network Protocols & Packet Analysis',
                     'text' => "How do stateful firewalls differ from stateless firewalls, and how do you inspect malicious traffic using tools like Wireshark?",
                     'key_points' => ['Stateful tracks connection state', 'Packet filtering by headers', 'PCAP analysis', 'TCP handshake inspection'],
                 ],
                 [
-                    'type' => 'Cryptography & Security',
-                    'text' => "What is the difference between Symmetric and Asymmetric Encryption, and where is RSA used?",
-                    'key_points' => ['Symmetric uses single shared key', 'Asymmetric uses public/private key pair', 'RSA used for key exchange and digital signatures'],
+                    'type' => 'Cryptography & Key Exchange',
+                    'text' => "What is the difference between Symmetric (AES-256) and Asymmetric (RSA) Encryption, and how is Diffie-Hellman used for secure key exchange?",
+                    'key_points' => ['Symmetric uses single shared key', 'Asymmetric uses public/private key pair', 'Diffie-Hellman allows secret key generation over insecure channel'],
+                ],
+                [
+                    'type' => 'Zero-Trust & IAM',
+                    'text' => "Explain the core principles of Zero-Trust Architecture ('Never Trust, Always Verify') and Role-Based Access Control (RBAC).",
+                    'key_points' => ['Continuous authentication', 'Principle of least privilege', 'Microsegmentation', 'Multi-factor authentication (MFA)'],
                 ],
                 [
                     'type' => 'HR & Career Motivation',
@@ -333,8 +316,8 @@ class InterviewController_Bristi extends Controller
             $largePool = [
                 [
                     'type' => 'Software Engineering Technical',
-                    'text' => "Can you explain Object-Oriented Programming (OOP) principles and give a real-world example of how Encapsulation and Polymorphism improve code maintainability?",
-                    'key_points' => ['Encapsulation (Hiding internal state)', 'Polymorphism (Method overriding/interfaces)', 'Inheritance', 'Abstraction'],
+                    'text' => "Can you explain the SOLID principles in Object-Oriented Design and give a real-world example of how Dependency Inversion improves code maintainability?",
+                    'key_points' => ['Single Responsibility', 'Open/Closed', 'Liskov Substitution', 'Interface Segregation', 'Dependency Inversion (Depend on abstractions)'],
                 ],
                 [
                     'type' => 'Performance & Architecture',
@@ -342,19 +325,80 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Query profiling/EXPLAIN queries', 'Database indexing', 'Caching with Redis/Memcached', 'Eager loading relationships'],
                 ],
                 [
-                    'type' => 'Behavioral Engineering',
-                    'text' => "Tell me about a challenging project or bug you worked on. How did you break down the problem and resolve it under deadline pressure?",
-                    'key_points' => ['STAR technique (Situation, Task, Action, Result)', 'Systematic debugging', 'Team collaboration under pressure'],
+                    'type' => 'System Design & Scalability',
+                    'text' => "How would you design a distributed Rate Limiter microservice to prevent API abuse during high-traffic spikes?",
+                    'key_points' => ['Token bucket algorithm', 'Redis atomic increment', 'HTTP 429 Too Many Requests response', 'Distributed caching'],
                 ],
                 [
-                    'type' => 'System Design & Scalability',
-                    'text' => "How would you design a rate limiter microservice to prevent API abuse during high-traffic spikes?",
-                    'key_points' => ['Token bucket algorithm', 'Redis atomic increment', 'HTTP 429 Too Many Requests response', 'Distributed caching'],
+                    'type' => 'REST vs GraphQL vs gRPC',
+                    'text' => "Compare REST API, GraphQL, and gRPC in terms of data fetching efficiency, network protocol (HTTP/1 vs HTTP/2), and ideal use cases.",
+                    'key_points' => ['REST uses standard endpoints', 'GraphQL avoids over-fetching', 'gRPC uses Protocol Buffers over HTTP/2 for microservices'],
+                ],
+                [
+                    'type' => 'Behavioral Engineering',
+                    'text' => "Tell me about a challenging project or production bug you worked on. How did you break down the problem and resolve it under deadline pressure?",
+                    'key_points' => ['STAR technique (Situation, Task, Action, Result)', 'Systematic debugging', 'Team collaboration under pressure'],
                 ],
                 [
                     'type' => 'HR & Career Motivation',
                     'text' => "Why are you applying for this {$role} position, and what unique value do your background and skills in {$skillsStr} bring to our team?",
                     'key_points' => ['Clear career alignment', 'Highlighting key projects & skills', 'Enthusiasm and cultural fit'],
+                ],
+            ];
+        } elseif ($isBba) {
+            $largePool = [
+                [
+                    'type' => 'Business Strategy & Valuation',
+                    'text' => "How do you evaluate market positioning, Customer Acquisition Cost (CAC), and Return on Investment (ROI) when developing a business plan for {$role}?",
+                    'key_points' => ['Financial break-even metrics', 'LTV to CAC ratio', 'SWOT & PESTEL analysis', 'Revenue forecasting'],
+                ],
+                [
+                    'type' => 'Financial Modeling & Capital Budgeting',
+                    'text' => "Can you explain how Net Present Value (NPV) and Internal Rate of Return (IRR) influence capital budgeting decisions in business operations?",
+                    'key_points' => ['Discount rate selection', 'Future cashflow estimation', 'Risk adjustment', 'Investment payback period'],
+                ],
+                [
+                    'type' => 'Practical Turnaround Case Study',
+                    'text' => "Suppose sales volume or customer engagement drops by 15% in a quarter. What key metrics and operational data would you inspect first to formulate a turnaround strategy?",
+                    'key_points' => ['Customer churn analysis', 'Competitor pricing benchmarking', 'Sales funnel conversion rates', 'Operational efficiency'],
+                ],
+                [
+                    'type' => 'Marketing & Consumer Behavior',
+                    'text' => "How do you design a targeted digital marketing campaign or market research study to identify customer sentiment and increase brand awareness?",
+                    'key_points' => ['Target audience segmentation', 'A/B message testing', 'Omnichannel strategy', 'Analytics tracking'],
+                ],
+                [
+                    'type' => 'Leadership & Conflict Resolution',
+                    'text' => "Describe a situation where you led a business project or proposal with conflicting priorities between marketing, finance, and operations teams.",
+                    'key_points' => ['Cross-functional stakeholder alignment', 'Conflict resolution', 'Data-driven compromise', 'Project deadline execution'],
+                ],
+                [
+                    'type' => 'HR & Career Motivation',
+                    'text' => "Why are you pursuing a career in {$role}, and how do your academic training and skills ({$skillsStr}) position you for business leadership?",
+                    'key_points' => ['Strategic business vision', 'Analytical & leadership skills', 'Adaptability and communication'],
+                ],
+            ];
+        } elseif ($isArts) {
+            $largePool = [
+                [
+                    'type' => 'Design & Creative Methodology',
+                    'text' => "Walk me through your design or creative process from initial research and wireframing to final execution for a {$role} project.",
+                    'key_points' => ['User research & personas', 'Wireframing & prototyping', 'Iterative feedback', 'Final delivery & handoff'],
+                ],
+                [
+                    'type' => 'Client Feedback & Revision Scenario',
+                    'text' => "Describe a situation where a client or supervisor provided negative feedback on a creative direction you strongly believed in. How did you handle it?",
+                    'key_points' => ['Active listening', 'Objective design rationale', 'Constructive iteration', 'Professional communication'],
+                ],
+                [
+                    'type' => 'Industry Tools & Technical Mastery',
+                    'text' => "What industry tools and design systems (e.g. Figma, Adobe Creative Suite, Design Tokens) do you rely on to maintain visual consistency?",
+                    'key_points' => ['Design system components', 'Typography & color accessibility', 'Tool mastery', 'Scalability'],
+                ],
+                [
+                    'type' => 'HR & Career Motivation',
+                    'text' => "Why are you passionate about working as a {$role}, and how do your background and portfolio skills ({$skillsStr}) demonstrate your creative vision?",
+                    'key_points' => ['Creative passion', 'Portfolio presentation', 'Professional alignment'],
                 ],
             ];
         } else {
@@ -371,12 +415,12 @@ class InterviewController_Bristi extends Controller
                     'key_points' => ['Problem breakdown', 'Resource management', 'Actionable execution', 'Measurable outcome'],
                 ],
                 [
-                    'type' => 'Adaptability & Learning',
+                    'type' => 'Adaptability & Innovation',
                     'text' => "Describe a situation where you had to adopt a new framework, tool, or methodology under a tight deadline to complete your duties in {$role}.",
                     'key_points' => ['Adaptability', 'Self-directed learning', 'Time management', 'STAR method'],
                 ],
                 [
-                    'type' => 'Quality Assurance & Precision',
+                    'type' => 'Quality Control & Accuracy',
                     'text' => "How do you verify accuracy, prevent errors, and maintain strict quality control in your daily tasks as a {$role}?",
                     'key_points' => ['Verification & testing', 'Peer review', 'Attention to detail', 'Documentation'],
                 ],
