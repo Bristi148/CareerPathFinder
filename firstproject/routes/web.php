@@ -88,6 +88,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('/bookmarks/store/{opportunity}', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::delete('/bookmarks/{collection}/{opportunity}', [BookmarkController::class, 'removeOpportunity'])->name('bookmarks.remove');
+    Route::delete('/collections/{collection}/opportunities/{opportunity}', [BookmarkController::class, 'removeOpportunity'])->name('collections.removeOpportunity');
     Route::post('/collections', [BookmarkController::class, 'storeCollection'])->name('collections.store');
     Route::delete('/collections/{collection}', [BookmarkController::class, 'destroyCollection'])->name('collections.destroy');
     Route::post('/bookmarks/move-to-tracker/{opportunity}', [BookmarkController::class, 'moveToTracker'])->name('bookmarks.moveToTracker');
