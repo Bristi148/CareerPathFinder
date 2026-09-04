@@ -250,5 +250,189 @@
         </div>
     </div>
 
+    <!-- Section 2: Core Application Features (Nusrat) -->
+    <div class="space-y-4 pt-6 border-t border-slate-200/60">
+        <div class="flex items-center justify-between">
+            <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <span>🚀 Core Application Features</span>
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- 1. Bookmark & Collections -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                        </div>
+                        <span class="bg-purple-50 text-purple-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 11</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Bookmark & Collections</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Save opportunities into named personal folders and organize by priority and deadline.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Manage Folders</span>
+                    <a href="{{ route('bookmarks.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Manage Folders &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 2. Application Tracker -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        </div>
+                        <span class="bg-purple-50 text-purple-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 12</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Application Tracker</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Kanban pipeline tracking applications across Interested, Applied, Review, Interview, and Awarded.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Kanban Pipeline</span>
+                    <a href="{{ route('applications.tracker') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Kanban Board &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 3. Document Vault -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/></svg>
+                        </div>
+                        <span class="bg-purple-50 text-purple-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 13</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Document Vault</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Store resumes, SOP essays, recommendation letters, and transcripts with version history tracking.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Multi-Version Storage</span>
+                    <a href="{{ route('documents.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Open Vault &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 4. Progress Assistant -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 14</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Progress Assistant</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Pre-submission readiness audit checking missing documents, fields, and readiness percentage.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Readiness Audit</span>
+                    <a href="{{ route('progress-assistant.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Audit Readiness &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 5. Deadline Buffer Planner -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <span class="bg-amber-50 text-amber-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 15</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Deadline Buffer Planner</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Auto-back-schedules milestones (T-28d SOP, T-21d LOR, T-14d transcript) with buffer safety margins.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Back-Scheduling Engine</span>
+                    <a href="{{ route('deadline-planner.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Buffer Planner &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Discovery & Eligibility Tools (Mahadiat) -->
+    <div class="space-y-4 pt-6 border-t border-slate-200/60">
+        <div class="flex items-center justify-between">
+            <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <span>🌐 Discovery & Eligibility Tools</span>
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- 1. Eligibility Audit Engine -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </div>
+                        <span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 6</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Eligibility Checker</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Cross-references academic GPA, field of study, and degree level against opportunity requirements.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Rules Engine</span>
+                    <a href="{{ route('eligibility-mahadiat.check') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Check Eligibility &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 2. Interactive Geo Explorer Map -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 002 2h1.5a2.5 2.5 0 002.5-2.5V11a2 2 0 012-2h1.055M11 20.055V18a2 2 0 012-2h2a2 2 0 002-2v-1a2 2 0 012-2h2.945M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 7</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Interactive Geo Map</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Map visualization displaying available opportunities grouped by global regions and countries.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Region Map</span>
+                    <a href="{{ route('geo-map-mahadiat.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Open Geo Map &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 3. Smart Opportunity Discovery -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        </div>
+                        <span class="bg-purple-50 text-purple-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 8</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Opportunity Discovery</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Explore global scholarships, grants, and internships with funding badges and filter details.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Listings Directory</span>
+                    <a href="{{ route('opportunities-mahadiat.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Browse Listings &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 4. Multi-Filter Search & Recommendations -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <span class="bg-amber-50 text-amber-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Feature 9 & 10</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-1">Search & Recommendations</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed mb-4">Multi-criteria filtering by region, category, and minimum GPA with AI score matching.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Smart Search</span>
+                    <a href="{{ route('search-mahadiat.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Search & Match &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection

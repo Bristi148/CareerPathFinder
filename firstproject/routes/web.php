@@ -9,6 +9,26 @@ use App\Http\Controllers\ProfileAnalyzerController_Bristi;
 use App\Http\Controllers\RoadmapController_Bristi;
 use App\Http\Controllers\InterviewController_Bristi;
 
+// Maria Controllers
+use App\Http\Controllers\AdminOpportunityController;
+use App\Http\Controllers\AdminAnalyticsController;
+use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\NotificationController;
+
+// Nusrat Controllers
+use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\ApplicationTrackerController;
+use App\Http\Controllers\DocumentVaultController;
+use App\Http\Controllers\ProgressAssistantController;
+use App\Http\Controllers\DeadlinePlannerController;
+
+// Mahadiat Controllers
+use App\Http\Controllers\OpportunityController_mahadiat;
+use App\Http\Controllers\RecommendationController_mahadiat;
+use App\Http\Controllers\SearchController_mahadiat;
+use App\Http\Controllers\EligibilityController_mahadiat;
+use App\Http\Controllers\GeoExplorerController_mahadiat;
+
 // Root: send logged-in users to their dashboard, everyone else to login
 Route::get('/', function () {
     return redirect(auth()->check() ? route('dashboard') : route('login'));
@@ -34,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/skill', [ProfileController::class, 'addSkill'])->name('profile.addSkill');
     Route::post('/profile/work-experience', [ProfileController::class, 'addWorkExperience'])->name('profile.addWorkExperience');
 
+    // Bristi Features
     Route::get('/cv-builder', [CvBuilderController::class, 'show'])->name('cv-builder.show');
     Route::post('/cv-builder', [CvBuilderController::class, 'store'])->name('cv-builder.store');
     Route::post('/cv-builder/parse-text', [CvBuilderController::class, 'parseText'])->name('cv-builder.parseText');
@@ -56,4 +77,46 @@ Route::middleware('auth')->group(function () {
     Route::post('/interview/start', [InterviewController_Bristi::class, 'start'])->name('interview-bristi.start');
     Route::post('/interview/answer', [InterviewController_Bristi::class, 'answer'])->name('interview-bristi.answer');
     Route::post('/interview/reset', [InterviewController_Bristi::class, 'reset'])->name('interview-bristi.reset');
+
+    // Maria Features
+    Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->name('opportunities.show');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+
+    // Nusrat Features
+    Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
+    Route::post('/bookmarks/store', [BookmarkController::class, 'store'])->name('bookmarks.store');
+    Route::delete('/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
+    Route::post('/collections', [BookmarkController::class, 'storeCollection'])->name('collections.store');
+
+    Route::get('/applications/tracker', [ApplicationTrackerController::class, 'index'])->name('applications.tracker');
+    Route::post('/applications/store', [ApplicationTrackerController::class, 'store'])->name('applications.store');
+    Route::patch('/applications/{application}/status', [ApplicationTrackerController::class, 'updateStatus'])->name('applications.updateStatus');
+
+    Route::get('/documents', [DocumentVaultController::class, 'index'])->name('documents.index');
+    Route::post('/documents', [DocumentVaultController::class, 'store'])->name('documents.store');
+    Route::post('/documents/{document}/version', [DocumentVaultController::class, 'storeVersion'])->name('documents.storeVersion');
+
+    Route::get('/progress-assistant', [ProgressAssistantController::class, 'index'])->name('progress-assistant.index');
+    Route::get('/progress-assistant/{application}', [ProgressAssistantController::class, 'show'])->name('progress-assistant.show');
+
+    Route::get('/deadline-planner', [DeadlinePlannerController::class, 'index'])->name('deadline-planner.index');
+    Route::post('/deadline-planner/task', [DeadlinePlannerController::class, 'storeTask'])->name('deadline-planner.storeTask');
+    Route::patch('/deadline-planner/task/{task}', [DeadlinePlannerController::class, 'toggleTask'])->name('deadline-planner.toggleTask');
+    Route::delete('/deadline-planner/task/{task}', [DeadlinePlannerController::class, 'destroyTask'])->name('deadline-planner.destroyTask');
+
+    // Mahadiat Features
+    Route::get('/opportunities-mahadiat', [OpportunityController_mahadiat::class, 'index'])->name('opportunities-mahadiat.index');
+    Route::get('/opportunities-mahadiat/{id}', [OpportunityController_mahadiat::class, 'show'])->name('opportunities-mahadiat.show');
+    Route::get('/recommendations-mahadiat', [RecommendationController_mahadiat::class, 'index'])->name('recommendations-mahadiat.index');
+    Route::get('/search-mahadiat', [SearchController_mahadiat::class, 'index'])->name('search-mahadiat.index');
+    Route::get('/eligibility-mahadiat/{opportunityId?}', [EligibilityController_mahadiat::class, 'check'])->name('eligibility-mahadiat.check');
+    Route::get('/geo-map-mahadiat', [GeoExplorerController_mahadiat::class, 'index'])->name('geo-map-mahadiat.index');
+});
+
+// Admin Panel (Maria)
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::resource('opportunities', AdminOpportunityController::class);
+    Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
 });
