@@ -18,6 +18,14 @@
             </a>
             <div class="flex items-center gap-6 text-sm font-medium text-slate-600">
                 <a href="{{ route('dashboard') }}" class="hover:text-indigo-600 transition">Dashboard</a>
+                <a href="{{ route('opportunities.index') }}" class="hover:text-indigo-600 transition">Opportunities</a>
+                <a href="{{ route('notifications.index') }}" class="hover:text-indigo-600 transition">Notifications</a>
+
+                @if(auth()->check() && auth()->user()->isAdmin())
+                    <span class="w-px h-5 bg-slate-200"></span>
+                    <a href="{{ route('admin.opportunities.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Admin Panel</a>
+                    <a href="{{ route('admin.analytics') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Analytics</a>
+                @endif
 
                 <span class="w-px h-5 bg-slate-200"></span>
 
