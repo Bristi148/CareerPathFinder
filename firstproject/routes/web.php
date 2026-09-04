@@ -86,13 +86,16 @@ Route::middleware('auth')->group(function () {
 
     // Nusrat Features
     Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
-    Route::post('/bookmarks/store', [BookmarkController::class, 'store'])->name('bookmarks.store');
-    Route::delete('/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
+    Route::post('/bookmarks/store/{opportunity}', [BookmarkController::class, 'store'])->name('bookmarks.store');
+    Route::delete('/bookmarks/{collection}/{opportunity}', [BookmarkController::class, 'removeOpportunity'])->name('bookmarks.remove');
     Route::post('/collections', [BookmarkController::class, 'storeCollection'])->name('collections.store');
+    Route::delete('/collections/{collection}', [BookmarkController::class, 'destroyCollection'])->name('collections.destroy');
+    Route::post('/bookmarks/move-to-tracker/{opportunity}', [BookmarkController::class, 'moveToTracker'])->name('bookmarks.moveToTracker');
 
     Route::get('/applications/tracker', [ApplicationTrackerController::class, 'index'])->name('applications.tracker');
     Route::post('/applications/store', [ApplicationTrackerController::class, 'store'])->name('applications.store');
     Route::patch('/applications/{application}/status', [ApplicationTrackerController::class, 'updateStatus'])->name('applications.updateStatus');
+    Route::delete('/applications/{application}', [ApplicationTrackerController::class, 'destroy'])->name('applications.destroy');
 
     Route::get('/documents', [DocumentVaultController::class, 'index'])->name('documents.index');
     Route::post('/documents', [DocumentVaultController::class, 'store'])->name('documents.store');
