@@ -431,6 +431,9 @@
                     <a href="{{ route('search-mahadiat.index') }}" class="text-indigo-600 hover:text-indigo-800 transition font-bold">Search & Match &rarr;</a>
                 </div>
             </div>
+        </div>
+    </div>
+
     <!-- Section 4: Opportunity Intelligence & Admin Tools (Maria) -->
     <div class="space-y-4 pt-6 border-t border-slate-200/60">
         <div class="flex items-center justify-between">
