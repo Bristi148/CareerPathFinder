@@ -18,10 +18,39 @@ class BookmarkController extends Controller
         $selectedSort = $request->query('sort', 'deadline');
         $selectedType = $request->query('type', 'all');
 
+        // Auto-seed default collections if none exist for user
         $collections = Collection::where('user_id', $userId)
             ->withCount('opportunities')
             ->orderBy('name')
             ->get();
+
+        if ($collections->isEmpty()) {
+            Collection::firstOrCreate(['user_id' => $userId, 'name' => 'Saved Opportunities']);
+            Collection::firstOrCreate(['user_id' => $userId, 'name' => 'Dream Universities']);
+            Collection::firstOrCreate(['user_id' => $userId, 'name' => 'Scholarships']);
+
+            $collections = Collection::where('user_id', $userId)
+                ->withCount('opportunities')
+                ->orderBy('name')
+                ->get();
+        }
+
+        // Auto-seed default opportunity if system has 0 listings
+        if (Opportunity::count() === 0) {
+            Opportunity::create([
+                'title' => 'Global STEM Excellence Scholarship',
+                'organization' => 'Stanford University',
+                'category' => 'Scholarship',
+                'type' => 'Scholarship',
+                'description' => 'Full tuition coverage and monthly stipend for international STEM students.',
+                'min_gpa' => 3.50,
+                'required_field' => 'Computer Science',
+                'deadline' => now()->addMonths(3)->toDateString(),
+                'funding_amount' => 45000.00,
+                'country' => 'United States',
+                'location' => 'United States',
+            ]);
+        }
 
         $query = Opportunity::whereHas('collections', function ($q) use ($userId, $selectedFolder) {
             $q->where('user_id', $userId);
@@ -47,7 +76,10 @@ class BookmarkController extends Controller
         $folders = [];
         foreach ($collections as $col) {
             if ($selectedFolder === 'all' || $selectedFolder === $col->name) {
-                $folders[$col->name] = $col->opportunities()->with('geoRegion')->get();
+                $opps = $col->opportunities()->with('geoRegion')->get();
+                if ($opps->count() > 0 || $selectedFolder !== 'all') {
+                    $folders[$col->name] = $opps;
+                }
             }
         }
 

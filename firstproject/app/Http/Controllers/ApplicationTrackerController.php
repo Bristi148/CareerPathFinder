@@ -66,6 +66,24 @@ class ApplicationTrackerController extends Controller
 
         $opportunities = Opportunity::orderBy('title')->get();
 
+        // Auto-seed default opportunity if system has 0 listings
+        if ($opportunities->isEmpty()) {
+            $defaultOpp = Opportunity::create([
+                'title' => 'Global STEM Excellence Scholarship',
+                'organization' => 'Stanford University',
+                'category' => 'Scholarship',
+                'type' => 'Scholarship',
+                'description' => 'Full tuition coverage and monthly stipend for international STEM students.',
+                'min_gpa' => 3.50,
+                'required_field' => 'Computer Science',
+                'deadline' => now()->addMonths(3)->toDateString(),
+                'funding_amount' => 45000.00,
+                'country' => 'United States',
+                'location' => 'United States',
+            ]);
+            $opportunities = Opportunity::where('id', $defaultOpp->id)->get();
+        }
+
         return view('applications.tracker', compact('stages', 'grouped', 'stats', 'opportunities'));
     }
 
@@ -99,26 +117,16 @@ class ApplicationTrackerController extends Controller
 
         $application->update(['status' => $validated['status']]);
 
-        if ($validated['status'] === 'Applied' && !$application->submitted_date) {
-            $application->update(['submitted_date' => now()]);
-        }
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => "Application moved to {$validated['status']}",
-            ]);
-        }
-
-        return back()->with('success', "Application moved to {$validated['status']}");
+        return redirect()->route('applications.tracker')->with('success', "Application stage updated.");
     }
 
     public function destroy(Application $application)
     {
         abort_if($application->user_id !== Auth::id(), 403);
 
+        $application->tasks()->delete();
         $application->delete();
 
-        return redirect()->route('applications.tracker')->with('success', 'Application removed from pipeline.');
+        return redirect()->route('applications.tracker')->with('success', "Application removed from pipeline.");
     }
 }
