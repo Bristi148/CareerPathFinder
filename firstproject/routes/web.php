@@ -81,8 +81,13 @@ Route::middleware('auth')->group(function () {
     // Maria Features
     Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
     Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->name('opportunities.show');
+    Route::post('/opportunities/{id}/outcome', [OpportunityController::class, 'submitOutcome'])->name('opportunities.submitOutcome');
+    Route::post('/opportunities/{id}/success-story', [OpportunityController::class, 'submitSuccessStory'])->name('opportunities.submitSuccessStory');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.markAllRead');
+    Route::post('/notifications/mark-all-as-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.markAllAsRead');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.markAsRead');
+    Route::post('/notifications/clear-all', [NotificationController::class, 'clearAll'])->name('notifications.clearAll');
 
     // Nusrat Features
     Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');

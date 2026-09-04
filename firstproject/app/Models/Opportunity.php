@@ -58,6 +58,11 @@ class Opportunity extends Model
         return $this->hasOne(Report::class);
     }
 
+    public function successStories(): HasMany
+    {
+        return $this->hasMany(SuccessStory::class);
+    }
+
     public function getDaysRemainingAttribute(): ?int
     {
         if (!$this->deadline) {
